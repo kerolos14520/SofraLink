@@ -60,6 +60,7 @@ set(SOFRALINK_UNIT_TESTS
     search_service_tests
     donation_manager_tests
     request_manager_tests
+    matching_engine_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")
