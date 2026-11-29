@@ -55,4 +55,18 @@ inline std::string todayIsoDate() {
     return output.str();
 }
 
+// Current local time as ISO 8601 "YYYY-MM-DDTHH:MM:SS".
+inline std::string nowIsoTimestamp() {
+    const std::time_t now = std::time(nullptr);
+    std::tm localTime{};
+#ifdef _WIN32
+    localtime_s(&localTime, &now);
+#else
+    localtime_r(&now, &localTime);
+#endif
+    std::ostringstream output;
+    output << std::put_time(&localTime, "%Y-%m-%dT%H:%M:%S");
+    return output.str();
+}
+
 } // namespace sofralink::detail
