@@ -55,17 +55,17 @@ inline std::string todayIsoDate() {
     return output.str();
 }
 
-// Current local time as ISO 8601 "YYYY-MM-DDTHH:MM:SS".
+// Current time in UTC as ISO 8601 "YYYY-MM-DDTHH:MM:SSZ" (same format RequestManager uses).
 inline std::string nowIsoTimestamp() {
     const std::time_t now = std::time(nullptr);
-    std::tm localTime{};
+    std::tm utc{};
 #ifdef _WIN32
-    localtime_s(&localTime, &now);
+    gmtime_s(&utc, &now);
 #else
-    localtime_r(&now, &localTime);
+    gmtime_r(&now, &utc);
 #endif
     std::ostringstream output;
-    output << std::put_time(&localTime, "%Y-%m-%dT%H:%M:%S");
+    output << std::put_time(&utc, "%Y-%m-%dT%H:%M:%SZ");
     return output.str();
 }
 
