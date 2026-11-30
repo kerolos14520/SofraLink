@@ -15,7 +15,5 @@ public:
     bool loadRequests(std::vector<FoodRequest>&, std::string& errorMessage) const;
     bool saveMatches(const std::vector<MatchResult>&, std::string& errorMessage) const;
     bool loadMatches(std::vector<MatchResult>&, std::string& errorMessage) const;
-private:
-    std::filesystem::path dataDirectory_;
 };
 } // namespace sofralink
