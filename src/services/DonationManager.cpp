@@ -70,6 +70,19 @@ std::string todayIsoDate() {
     return buffer;
 }
 
+std::string nowIsoTimestamp() {
+    const std::time_t now = std::time(nullptr);
+    std::tm utc{};
+#ifdef _WIN32
+    gmtime_s(&utc, &now);
+#else
+    gmtime_r(&now, &utc);
+#endif
+    char buffer[32];
+    std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &utc);
+    return buffer;
+}
+
 // A donation expiring today is still usable; it expires the day after.
 // Unreadable or missing dates on perishable food are treated as expired (safe side).
 bool isExpired(const Donation& donation, const std::string& today) {
@@ -118,7 +131,23 @@ bool DonationManager::createDonation(const Donation& donation, Donation& created
         return false;
     }
     Donation stored = donation;
-    stored.id = nextId_++;
+    if (stored.id < 0) {
+        errorMessage = "Donation id cannot be negative.";
+        return false;
+    }
+    if (stored.id == 0) {
+        stored.id = nextId_++;                       // id 0 = generate a unique positive id
+    } else if (findDonation(stored.id) != nullptr) {
+        errorMessage = "Donation id already exists.";
+        return false;
+    } else if (stored.id >= nextId_) {
+        nextId_ = stored.id + 1;                     // generated ids never collide later
+    }
+    stored.availableQuantity = stored.totalQuantity;  // a new donation is fully available
+    stored.status = DonationStatus::Submitted;        // and always starts as Submitted
+    if (stored.createdAt.empty()) {
+        stored.createdAt = nowIsoTimestamp();
+    }
     donations_.push_back(stored);
     createdDonation = stored;
     return true;
