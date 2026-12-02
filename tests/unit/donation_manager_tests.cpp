@@ -52,6 +52,42 @@ Donation addDonation(DonationManager& manager, const Donation& input) {
     return created;
 }
 
+void testCreateNormalizesAndHandlesIds() {
+    DonationManager manager{Validation{}};
+    Donation d = makeValidDonation();
+    d.id = 0;
+    d.status = DonationStatus::Received;  // callers cannot skip the workflow
+    d.availableQuantity = d.totalQuantity - 1;
+    Donation created;
+    std::string error;
+    CHECK(manager.createDonation(d, created, error));
+    CHECK(created.id > 0);
+    CHECK(created.status == DonationStatus::Submitted);
+    CHECK(created.availableQuantity == created.totalQuantity);
+    CHECK(!created.createdAt.empty());
+
+    // Explicit new id is accepted; a duplicate id is rejected; negative id is rejected.
+    Donation withId = makeValidDonation();
+    withId.id = 50;
+    Donation second;
+    CHECK(manager.createDonation(withId, second, error));
+    CHECK(second.id == 50);
+    Donation duplicate = makeValidDonation();
+    duplicate.id = 50;
+    Donation none;
+    CHECK(!manager.createDonation(duplicate, none, error));
+    CHECK(!error.empty());
+    Donation negative = makeValidDonation();
+    negative.id = -3;
+    CHECK(!manager.createDonation(negative, none, error));
+    CHECK(manager.getAllDonations().size() == 2);
+
+    // Generated ids never collide with an explicitly chosen one.
+    Donation next;
+    CHECK(manager.createDonation(makeValidDonation(), next, error));
+    CHECK(next.id > 50);
+}
+
 void testBaselinePassesSharedValidation() {
     // Precondition for every other test: the sample donation must satisfy the real Validation.
     Validation validation;
@@ -388,6 +424,7 @@ int main() {
     const std::vector<TestCase> tests = {
         {"baseline passes shared Validation", testBaselinePassesSharedValidation},
         {"create assigns incrementing ids", testCreateAssignsIncrementingIds},
+        {"create normalizes fields and handles ids", testCreateNormalizesAndHandlesIds},
         {"create rejects bad quantities", testCreateRejectsBadQuantities},
         {"create rejects when Validation fails", testCreateRejectsWhenValidationFails},
         {"update keeps id/status/createdAt", testUpdateChangesFieldsButKeepsIdentity},

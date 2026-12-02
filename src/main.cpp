@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
     if (!frontendDirectory.empty() && server.serveStaticFiles(frontendDirectory)) {
         std::cout << "Frontend: http://" << host << ":" << port << "/  (from " << frontendDirectory << ")\n";
     }
-    std::cout << "SofraLink API listening on http://" << host << ":" << port << "/api/health\n";
+    std::cout << "SofraLink API listening on http://" << host << ":" << port << "/api/health" << std::endl;
     if (!server.listen(host, port)) {
         std::cerr << "Could not start the server on " << host << ":" << port << " (port in use?).\n";
         return 1;
