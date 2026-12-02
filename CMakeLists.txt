@@ -115,6 +115,8 @@ set(SOFRALINK_UNIT_TESTS
     request_manager_tests
     matching_engine_tests
     api_tests
+    json_storage_tests
+    report_service_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")
@@ -130,5 +132,3 @@ foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
         add_test(NAME ${test_name} COMMAND ${test_name})
     endif()
 endforeach()
-# json_storage_tests / report_service_tests (Member 6) are registered once
-# nlohmann/json is added to this file.
