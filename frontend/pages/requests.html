@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requests - SofraLink</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="../index.html">SofraLink</a>
+      <nav class="site-nav" aria-label="Main navigation"><ul><li><a href="../index.html">Dashboard</a></li><li><a href="donations.html">Donations</a></li><li><a href="requests.html" aria-current="page">Requests</a></li><li><a href="matching.html">Matching</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Requests</h1>
+    <p class="lead">Food requests from receiving organizations.</p>
+    <p class="notice">Academic prototype with simulated data only. It does not move aid across borders and does not represent any official organization.</p>
+    <div id="message" aria-live="polite"></div>
+    <div class="toolbar">
+      <div class="field grow">
+        <label for="filter">Search</label>
+        <input type="search" id="filter" placeholder="Organization, category or location">
+      </div>
+      <div class="field">
+        <label for="status-filter">Status</label>
+        <select id="status-filter"></select>
+      </div>
+      <button type="button" class="btn" id="add-btn" aria-expanded="false" aria-controls="form-panel">Add request</button>
+    </div>
+
+    <section class="panel" id="form-panel" aria-labelledby="form-title" hidden>
+      <h2 id="form-title">Add request</h2>
+      <form id="request-form" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="organizationName">Organization name</label><input type="text" id="organizationName" name="organizationName" required></div>
+          <div class="field"><label for="category">Category</label><input type="text" id="category" name="category" required placeholder="e.g. Rice"></div>
+          <div class="field"><label for="requestedQuantity">Requested quantity</label><input type="number" id="requestedQuantity" name="requestedQuantity" min="1" step="1" required></div>
+          <div class="field"><label for="unit">Unit</label><input type="text" id="unit" name="unit" required value="kg"></div>
+          <div class="field"><label for="urgencyLevel">Urgency (5 = highest)</label><select id="urgencyLevel" name="urgencyLevel" required></select></div>
+          <div class="field"><label for="neededByDate">Needed by</label><input type="date" id="neededByDate" name="neededByDate" required></div>
+          <div class="field"><label for="location">Location</label><input type="text" id="location" name="location" required></div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="save-btn">Save request</button>
+          <button type="button" class="btn btn-secondary" id="cancel-form-btn">Close</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="details-panel" aria-labelledby="details-title" hidden>
+      <h2 id="details-title">Request details</h2>
+      <div id="details"></div>
+      <div class="toolbar" style="margin-top:1rem">
+        <div class="field"><label for="next-status">Change status</label><select id="next-status"></select></div>
+        <button type="button" class="btn" id="status-btn">Update status</button>
+        <button type="button" class="btn btn-secondary" id="close-details-btn">Close</button>
+      </div>
+    </section>
+
+    <div id="state" aria-live="polite"></div>
+    <div id="list"></div>
+  </main>
+  <footer class="site-footer">SofraLink - university prototype</footer>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/requests.js"></script>
+</body>
+</html>

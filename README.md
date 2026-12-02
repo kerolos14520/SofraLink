@@ -30,21 +30,39 @@ SofraLink is an academic C++17 prototype for organizing humanitarian food donati
 
 The HTTP and JSON dependencies must be added centrally by Member 1 in CMake. Do not add competing libraries independently.
 
-## Build the starter scaffold
+## Build, test and run
 
-Requirements: CMake 3.16+ and a C++17 compiler.
+Requirements: CMake 3.16+ (3.20+ for `ctest --test-dir`), a C++17 compiler and internet access the first time
+(CMake downloads nlohmann/json and cpp-httplib at pinned versions).
 
 ```bash
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+cd build && ctest -C Release --output-on-failure && cd ..
 ```
 
-Run:
+Run the server (it also serves the website from `frontend/`):
 
 - Linux/macOS: `./build/SofraLink`
-- Windows: `build\Debug\SofraLink.exe` or the matching configuration folder.
+- Windows (Visual Studio generator): `build\Release\SofraLink.exe`
 
-The initial target is intentionally small and dependency-free. Members implement their assigned modules in feature branches.
+Then open **http://localhost:8080/** in a browser.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--port N` | `8080` | HTTP port |
+| `--host H` | `127.0.0.1` | bind address |
+| `--data DIR` | `data/runtime` | where `donations.json`, `requests.json`, `matches.json` are saved |
+| `--frontend DIR` | `frontend` (if present) | folder served at `/` |
+
+Data is saved after every successful change and loaded again at start-up. A corrupted data file stops the server
+with a clear message instead of being overwritten. `data/runtime/` is not committed; `data/sample/` holds example files.
+
+### Typical demo scenario
+1. **Donations** page: add a sealed, non-perishable donation, then change its status to *Accepted* and then *Received*.
+2. **Requests** page: add a request and change its status to *Approved*.
+3. **Matching** page: click *Run matching* to see the proposed matches (nothing is reserved or delivered).
+4. **Dashboard**: totals, available quantity, pending requests and matches update from the API.
 
 ## Important documents
 
