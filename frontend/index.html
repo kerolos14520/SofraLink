@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - SofraLink</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">SofraLink</a>
+      <nav class="site-nav" aria-label="Main navigation"><ul><li><a href="index.html" aria-current="page">Dashboard</a></li><li><a href="pages/donations.html">Donations</a></li><li><a href="pages/requests.html">Requests</a></li><li><a href="pages/matching.html">Matching</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Dashboard</h1>
+    <p class="lead">Overview of donations, requests and matching results.</p>
+    <p class="notice">Academic prototype with simulated data only. It does not move aid across borders and does not represent any official organization.</p>
+    <div id="message" aria-live="polite"></div>
+    <div id="state" aria-live="polite"></div>
+    <section id="summary" aria-label="Summary" hidden>
+      <div class="cards" id="cards"></div>
+    </section>
+    <section class="panel" id="recent-panel" aria-labelledby="recent-title" hidden>
+      <h2 id="recent-title">Latest proposed matches</h2>
+      <div id="recent"></div>
+      <p><a href="pages/matching.html">Open the matching page</a></p>
+    </section>
+    <p><button type="button" class="btn btn-secondary" id="refresh">Refresh</button></p>
+  </main>
+  <footer class="site-footer">SofraLink - university prototype</footer>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+</body>
+</html>
