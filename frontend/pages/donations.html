@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donations - SofraLink</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="../index.html">SofraLink</a>
+      <nav class="site-nav" aria-label="Main navigation"><ul><li><a href="../index.html">Dashboard</a></li><li><a href="donations.html" aria-current="page">Donations</a></li><li><a href="requests.html">Requests</a></li><li><a href="matching.html">Matching</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Donations</h1>
+    <p class="lead">Register, review and update food donations.</p>
+    <p class="notice">Academic prototype with simulated data only. It does not move aid across borders and does not represent any official organization.</p>
+    <div id="message" aria-live="polite"></div>
+    <div class="toolbar">
+      <div class="field grow">
+        <label for="filter">Search</label>
+        <input type="search" id="filter" placeholder="Category, donor, location or batch number">
+      </div>
+      <div class="field">
+        <label for="status-filter">Status</label>
+        <select id="status-filter"></select>
+      </div>
+      <button type="button" class="btn" id="add-btn" aria-expanded="false" aria-controls="form-panel">Add donation</button>
+    </div>
+
+    <section class="panel" id="form-panel" aria-labelledby="form-title" hidden>
+      <h2 id="form-title">Add donation</h2>
+      <form id="donation-form" novalidate>
+        <div class="form-grid">
+          <div class="field"><label for="donorName">Donor name</label><input type="text" id="donorName" name="donorName" required></div>
+          <div class="field"><label for="category">Category</label><input type="text" id="category" name="category" required placeholder="e.g. Rice"></div>
+          <div class="field"><label for="totalQuantity">Quantity</label><input type="number" id="totalQuantity" name="totalQuantity" min="1" step="1" required></div>
+          <div class="field"><label for="unit">Unit</label><input type="text" id="unit" name="unit" required value="kg"></div>
+          <div class="field"><label for="expiryDate">Expiry date</label><input type="date" id="expiryDate" name="expiryDate" required></div>
+          <div class="field"><label for="location">Location</label><input type="text" id="location" name="location" required></div>
+          <div class="field"><label for="productBatchNumber">Product batch number</label><input type="text" id="productBatchNumber" name="productBatchNumber"></div>
+          <div class="field check"><input type="checkbox" id="isSealed" name="isSealed"><label for="isSealed">Sealed package</label></div>
+          <div class="field check"><input type="checkbox" id="isNonPerishable" name="isNonPerishable"><label for="isNonPerishable">Non-perishable</label></div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="save-btn">Save donation</button>
+          <button type="button" class="btn btn-secondary" id="cancel-form-btn">Close</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="details-panel" aria-labelledby="details-title" hidden>
+      <h2 id="details-title">Donation details</h2>
+      <div id="details"></div>
+      <div class="toolbar" style="margin-top:1rem">
+        <div class="field"><label for="next-status">Change status</label><select id="next-status"></select></div>
+        <button type="button" class="btn" id="status-btn">Update status</button>
+        <button type="button" class="btn btn-secondary" id="close-details-btn">Close</button>
+      </div>
+    </section>
+
+    <div id="state" aria-live="polite"></div>
+    <div id="list"></div>
+  </main>
+  <footer class="site-footer">SofraLink - university prototype</footer>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/donations.js"></script>
+</body>
+</html>

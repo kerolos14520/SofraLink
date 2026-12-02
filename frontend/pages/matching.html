@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matching - SofraLink</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="../index.html">SofraLink</a>
+      <nav class="site-nav" aria-label="Main navigation"><ul><li><a href="../index.html">Dashboard</a></li><li><a href="donations.html">Donations</a></li><li><a href="requests.html">Requests</a></li><li><a href="matching.html" aria-current="page">Matching</a></li></ul></nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Matching</h1>
+    <p class="lead">Run the matching engine and review the proposed matches.</p>
+    <p class="notice">Academic prototype with simulated data only. It does not move aid across borders and does not represent any official organization.</p>
+    <div id="message" aria-live="polite"></div>
+    <div class="toolbar">
+      <button type="button" class="btn" id="run-btn">Run matching</button>
+      <button type="button" class="btn btn-secondary" id="reload-btn">Reload saved matches</button>
+    </div>
+    <p class="lead">Matching only proposes: it does not approve, reserve or deliver anything. Eligible donations are <strong>Received</strong>, not expired; eligible requests are <strong>Approved</strong> or <strong>Partially fulfilled</strong>.</p>
+    <div id="state" aria-live="polite"></div>
+    <div id="list"></div>
+  </main>
+  <footer class="site-footer">SofraLink - university prototype</footer>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/matching.js"></script>
+</body>
+</html>
