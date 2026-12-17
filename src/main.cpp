@@ -1,10 +1,11 @@
-#include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "sofralink/api/ApiServer.hpp"
+#include "sofralink/config/Config.hpp"
 #include "sofralink/services/DonationManager.hpp"
 #include "sofralink/services/MatchingEngine.hpp"
 #include "sofralink/services/RequestManager.hpp"
@@ -30,35 +31,38 @@ void printUsage() {
 } // namespace
 
 int main(int argc, char** argv) {
-    std::string host = "127.0.0.1";
-    int port = 8080;
-    std::string dataDirectory = "data/runtime";
-    std::string frontendDirectory = std::filesystem::exists("frontend") ? "frontend" : "";
-
+    // Flags are the highest-priority configuration layer; see Config.hpp.
+    const std::map<std::string, std::string> flags = {
+        {"--port", "APP_PORT"}, {"--host", "APP_HOST"}, {"--data", "APP_DATA_DIR"},
+        {"--frontend", "APP_FRONTEND_DIR"}};
+    sofralink::ConfigSources sources;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        const bool hasValue = i + 1 < argc;
         if (arg == "--help" || arg == "-h") {
             printUsage();
             return 0;
-        } else if (arg == "--port" && hasValue) {
-            port = std::atoi(argv[++i]);
-        } else if (arg == "--host" && hasValue) {
-            host = argv[++i];
-        } else if (arg == "--data" && hasValue) {
-            dataDirectory = argv[++i];
-        } else if (arg == "--frontend" && hasValue) {
-            frontendDirectory = argv[++i];
-        } else {
+        }
+        const auto flag = flags.find(arg);
+        if (flag == flags.end() || i + 1 >= argc) {
             std::cerr << "Unknown or incomplete argument: " << arg << "\n";
             printUsage();
             return 1;
         }
+        sources.overrides[flag->second] = argv[++i];
     }
-    if (port <= 0 || port > 65535) {
-        std::cerr << "Invalid port.\n";
+
+    const sofralink::ConfigResult loaded = sofralink::loadConfig(sources);
+    if (!loaded.ok()) {
+        std::cerr << "Invalid configuration:\n";
+        for (const auto& error : loaded.errors) {
+            std::cerr << "  - " << error << "\n";
+        }
         return 1;
     }
+    const std::string& host = loaded.config.host;
+    const int port = loaded.config.port;
+    const std::string& dataDirectory = loaded.config.dataDirectory;
+    const std::string& frontendDirectory = loaded.config.frontendDirectory;
 
     sofralink::Validation validation;
     sofralink::DonationManager donations(validation);

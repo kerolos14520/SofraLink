@@ -49,6 +49,7 @@ endif()
 # (nlohmann/json, cpp-httplib) centrally here.
 # ---------------------------------------------------------------------------
 set(SOFRALINK_CORE_CANDIDATES
+    src/config/Config.cpp
     src/services/Validation.cpp
     src/services/SearchService.cpp
     src/services/DonationManager.cpp
@@ -109,6 +110,7 @@ enable_testing()
 add_test(NAME header_smoke COMMAND SofraLinkHeaderSmoke)
 
 set(SOFRALINK_UNIT_TESTS
+    config_tests
     validation_tests
     search_service_tests
     donation_manager_tests
