@@ -14,6 +14,8 @@
 
 namespace sofralink {
 
+struct AuthServices; // sofralink/http/AuthRoutes.hpp
+
 // REST API (see docs/api-contract.md). It owns no business rules: every route calls
 // DonationManager / RequestManager / Validation / MatchingEngine, and only translates
 // between HTTP/JSON and those services.
@@ -30,6 +32,7 @@ public:
         const MatchingEngine& matchingEngine;  // must outlive the server
         PersistFn persist;   // optional: called after every successful change (e.g. JsonStorage)
         SummaryFn summarize;  // optional: backs GET /api/reports/summary (e.g. ReportService)
+        const AuthServices* auth = nullptr;  // optional: enables /api/auth/*
     };
 
     explicit ApiServer(Dependencies dependencies);

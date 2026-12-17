@@ -1,5 +1,9 @@
 #include "sofralink/api/ApiServer.hpp"
 
+#include <iostream>
+
+#include "sofralink/http/AuthRoutes.hpp"
+
 #include <algorithm>
 #include <exception>
 #include <mutex>
@@ -121,6 +125,40 @@ json toJsonArray(const std::vector<MatchResult>& items) {
 
 } // namespace
 
+bool startsWith(const std::string& text, const char* prefix) {
+    return text.rfind(prefix, 0) == 0;
+}
+
+// The prototype routes keep their open CORS policy and skip CSRF until the old frontend is replaced.
+bool isLegacyRoute(const std::string& path) {
+    for (const char* prefix : {"/api/health", "/api/donations", "/api/requests", "/api/matches",
+                               "/api/reports"}) {
+        if (startsWith(path, prefix)) return true;
+    }
+    return false;
+}
+
+void addSecurityHeaders(httplib::Server& server) {
+    server.set_default_headers({{"X-Content-Type-Options", "nosniff"},
+                                {"X-Frame-Options", "DENY"},
+                                {"Referrer-Policy", "same-origin"},
+                                {"Permissions-Policy", "camera=(), microphone=(), geolocation=()"}});
+    server.set_post_routing_handler([](const httplib::Request& req, httplib::Response& res) {
+        if (!startsWith(req.path, "/api/")) {
+            return;  // the old static pages use inline scripts and CDNs, which a CSP would break
+        }
+        res.set_header("Cache-Control", "no-store");
+        res.set_header("Content-Security-Policy",
+                       "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+        if (isLegacyRoute(req.path)) {
+            res.set_header("Access-Control-Allow-Origin", "*");
+            res.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
+            res.set_header("Access-Control-Allow-Headers", "Content-Type");
+        }
+    });
+}
+
 // --------------------------------------------------------------------- Impl
 struct ApiServer::Impl {
     explicit Impl(Dependencies deps) : dependencies(std::move(deps)) {}
@@ -166,10 +204,7 @@ struct ApiServer::Impl {
 void ApiServer::Impl::registerRoutes() {
     server.set_payload_max_length(1024 * 1024);
 
-    // Local academic prototype: the frontend may be opened from another origin/port.
-    server.set_default_headers({{"Access-Control-Allow-Origin", "*"},
-                                {"Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS"},
-                                {"Access-Control-Allow-Headers", "Content-Type"}});
+    addSecurityHeaders(server);
     server.Options(R"(/api/.*)", [](const httplib::Request&, httplib::Response& res) { res.status = 204; });
 
     server.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
@@ -187,7 +222,9 @@ void ApiServer::Impl::registerRoutes() {
         }
         sendFail(res, status, {message});
     });
-    server.set_exception_handler([](const httplib::Request&, httplib::Response& res, std::exception_ptr) {
+    server.set_exception_handler([](const httplib::Request& req, httplib::Response& res, std::exception_ptr) {
+        // The exception text can contain personal data, so only the route is logged.
+        std::cerr << "Internal error in " << req.method << " " << req.path << std::endl;
         sendServerError(res);
     });
 
@@ -198,6 +235,9 @@ void ApiServer::Impl::registerRoutes() {
     registerDonationRoutes();
     registerRequestRoutes();
     registerMatchAndReportRoutes();
+    if (dependencies.auth != nullptr) {
+        registerAuthRoutes(server, *dependencies.auth);
+    }
 }
 
 void ApiServer::Impl::registerDonationRoutes() {
