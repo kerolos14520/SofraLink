@@ -31,11 +31,24 @@ FetchContent_Declare(httplib
 FetchContent_MakeAvailable(nlohmann_json httplib)
 
 find_package(Threads REQUIRED)
+find_package(OpenSSL REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PQ REQUIRED IMPORTED_TARGET libpq)
+# libpqxx is linked statically: Ubuntu's libpqxx 7.10 shared library aborts with a
+# double free at exit (header inline variables are destroyed twice).
+find_library(PQXX_STATIC_LIBRARY NAMES libpqxx.a REQUIRED)
+pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 add_library(sofralink_deps INTERFACE)
 target_include_directories(sofralink_deps SYSTEM INTERFACE
     ${nlohmann_json_SOURCE_DIR}/include
     ${httplib_SOURCE_DIR})
-target_link_libraries(sofralink_deps INTERFACE Threads::Threads)
+target_link_libraries(sofralink_deps INTERFACE
+    Threads::Threads
+    ${PQXX_STATIC_LIBRARY}
+    PkgConfig::PQ
+    PkgConfig::SODIUM
+    OpenSSL::SSL
+    OpenSSL::Crypto)
 if(WIN32)
     target_link_libraries(sofralink_deps INTERFACE ws2_32)
     target_compile_definitions(sofralink_deps INTERFACE _WIN32_WINNT=0x0A00)
@@ -111,6 +124,7 @@ add_test(NAME header_smoke COMMAND SofraLinkHeaderSmoke)
 
 set(SOFRALINK_UNIT_TESTS
     config_tests
+    deps_smoke_tests
     validation_tests
     search_service_tests
     donation_manager_tests
