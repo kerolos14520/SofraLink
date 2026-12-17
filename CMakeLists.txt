@@ -63,6 +63,11 @@ endif()
 # ---------------------------------------------------------------------------
 set(SOFRALINK_CORE_CANDIDATES
     src/config/Config.cpp
+    src/auth/AuthService.cpp
+    src/auth/AuthValidation.cpp
+    src/auth/OtpService.cpp
+    src/auth/RateLimiter.cpp
+    src/auth/SessionService.cpp
     src/db/Database.cpp
     src/db/MigrationRunner.cpp
     src/repositories/PgRepositories.cpp
@@ -143,6 +148,7 @@ set(SOFRALINK_UNIT_TESTS
     migration_tests
     security_tests
     repository_tests
+    auth_service_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")
