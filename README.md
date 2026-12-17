@@ -21,30 +21,47 @@ SofraLink is an academic C++17 prototype for organizing humanitarian food donati
 
 ## Technology
 
-- C++17
-- CMake
+- C++17, CMake, Ninja
+- cpp-httplib and nlohmann/json (downloaded by CMake at pinned versions)
+- PostgreSQL via libpqxx, libsodium, OpenSSL (linked now, used from Phase 1; data is still stored in JSON files)
 - HTML, CSS, vanilla JavaScript
-- nlohmann/json (persistence module)
-- cpp-httplib (HTTP API)
-- Git and GitHub
 
-The HTTP and JSON dependencies must be added centrally by Member 1 in CMake. Do not add competing libraries independently.
+## Developer setup (Ubuntu / WSL2)
+
+```bash
+sudo apt update
+sudo apt install cmake ninja-build g++ git pkg-config postgresql libpq-dev libpqxx-dev libsodium-dev libssl-dev
+```
+
+Create a database role and a test database (you are asked to choose a password):
+
+```bash
+sudo service postgresql start
+sudo -u postgres createuser --pwprompt sofralink
+sudo -u postgres createdb --owner=sofralink sofralink_test
+```
 
 ## Build, test and run
 
-Requirements: CMake 3.16+ (3.20+ for `ctest --test-dir`), a C++17 compiler and internet access the first time
-(CMake downloads nlohmann/json and cpp-httplib at pinned versions).
+The first configure needs internet access to download the CMake dependencies.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
-cd build && ctest -C Release --output-on-failure && cd ..
+cmake -S . -B build -G Ninja
+cmake --build build
+export TEST_DATABASE_URL=postgresql://sofralink:YOUR_PASSWORD@localhost:5432/sofralink_test  # optional
+ctest --test-dir build --output-on-failure
 ```
+
+Without `TEST_DATABASE_URL` the database query is skipped.
+
+Settings come from command line flags, then environment variables, then `.env` (read from the current
+directory). To change the defaults, `cp .env.example .env` and edit it.
 
 Run the server (it also serves the website from `frontend/`):
 
-- Linux/macOS: `./build/SofraLink`
-- Windows (Visual Studio generator): `build\Release\SofraLink.exe`
+```bash
+./build/SofraLink
+```
 
 Then open **http://localhost:8080/** in a browser.
 
@@ -73,20 +90,9 @@ organizations defined in `frontend/assets/js/catalog.js`.
 
 ## Important documents
 
-- `AGENTS.md` — instructions for AI coding tools.
-- `CONTRIBUTING.md` — Git workflow and collaboration rules.
-- `docs/project-scope.md` — agreed project scope and boundaries.
-- `docs/architecture.md` — high-level architecture.
-- `docs/shared-interface-contract.md` — fixed model names, fields, enums, and function signatures.
-- `docs/api-contract.md` — routes used by the frontend.
-- `docs/accepted-food-rules.md` — sample, non-official acceptance rules.
-- `docs/team-tasks/` — six individual task PDFs sent to the team.
-
-## Branch workflow
-
-- `main`: stable milestones only.
-- `dev`: shared integration branch.
-- Each member uses their assigned feature branch and opens a Pull Request into `dev`.
-- Do not commit directly to `main` or `dev`.
-
-See `CONTRIBUTING.md` and each member's task PDF.
+- `CLAUDE.md`: stack, non-negotiables and workflow.
+- `docs/PRODUCT_SPEC.md`: product requirements.
+- `docs/api-contract.md`: routes used by the frontend.
+- `AGENTS.md`: instructions for AI coding tools.
+- `CONTRIBUTING.md`: Git workflow.
+- `docs/legacy/`: documents of the old academic prototype.
