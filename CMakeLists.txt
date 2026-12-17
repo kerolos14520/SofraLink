@@ -63,6 +63,8 @@ endif()
 # ---------------------------------------------------------------------------
 set(SOFRALINK_CORE_CANDIDATES
     src/config/Config.cpp
+    src/db/Database.cpp
+    src/db/MigrationRunner.cpp
     src/services/Validation.cpp
     src/services/SearchService.cpp
     src/services/DonationManager.cpp
@@ -133,6 +135,7 @@ set(SOFRALINK_UNIT_TESTS
     api_tests
     json_storage_tests
     report_service_tests
+    migration_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")
@@ -146,5 +149,9 @@ foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
             target_compile_options(${test_name} PRIVATE -UNDEBUG)
         endif()
         add_test(NAME ${test_name} COMMAND ${test_name})
+        # Database tests exit with 77 when TEST_DATABASE_URL is not set.
+        set_tests_properties(${test_name} PROPERTIES SKIP_RETURN_CODE 77)
+        target_compile_definitions(${test_name} PRIVATE
+            SOFRALINK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 endforeach()
