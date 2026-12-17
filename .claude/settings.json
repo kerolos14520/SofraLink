@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.git/**)",
+      "Read(./build/**)",
+      "Read(./docs/team-tasks/**)"
+    ]
+  }
+}

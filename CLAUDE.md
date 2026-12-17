@@ -39,3 +39,8 @@ Goal: production-grade quality, as if shipping tomorrow. Not a prototype.
 - Build: `cmake -S . -B build && cmake --build build` ; tests: `ctest --test-dir build`.
 - Add/keep tests for every service and API route. Run build + tests before saying "done".
 - Update docs/api-contract.md when an endpoint changes.
+## Dev environment
+- WSL2 Ubuntu. Use apt, bash, cmake+ninja. Never use MSYS2/pacman/PowerShell for development.
+- I install system packages myself (sudo). If something is missing, tell me the apt command.
+- The Windows release (MSYS2) is built only in the final phase (packaging), not now.
+- Project lives at ~/SofraLink (WSL filesystem), not /mnt/d.
