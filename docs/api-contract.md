@@ -66,3 +66,8 @@ Send `"status"` in a `PUT` body.
 `POST /api/matches/run` returns the new `PROPOSED` matches and stores them. A new run replaces the previous
 proposals (non-proposed matches are kept) and `matchId` values are never reused. Running the engine does not
 change any donation or request.
+
+### Donor-chosen organization (contract v1.2)
+`POST /api/donations` and `PUT /api/donations/{id}` accept an optional `"targetOrganization"` (string, trimmed by the
+server). Empty or missing = any organization. Matching only offers such a donation to requests whose `organizationName`
+equals it (case-insensitive). The matching `explanation` then ends with "The donor chose this organization."

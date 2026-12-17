@@ -40,7 +40,8 @@ bool same(const Donation& a, const Donation& b) {
            a.totalQuantity == b.totalQuantity && a.availableQuantity == b.availableQuantity &&
            a.unit == b.unit && a.expiryDate == b.expiryDate && a.location == b.location &&
            a.productBatchNumber == b.productBatchNumber && a.isSealed == b.isSealed &&
-           a.isNonPerishable == b.isNonPerishable && a.status == b.status && a.createdAt == b.createdAt;
+           a.isNonPerishable == b.isNonPerishable && a.status == b.status && a.createdAt == b.createdAt &&
+           a.targetOrganization == b.targetOrganization;
 }
 bool same(const FoodRequest& a, const FoodRequest& b) {
     return a.id == b.id && a.organizationName == b.organizationName && a.category == b.category &&
@@ -67,7 +68,7 @@ std::vector<Donation> sampleDonations() {
     Donation a;
     a.id = 1; a.donorName = "Demo Donor A"; a.category = "Rice"; a.totalQuantity = 100;
     a.availableQuantity = 80; a.unit = "kg"; a.expiryDate = "31-12-2027"; a.location = "Cairo";
-    a.productBatchNumber = "B-001"; a.isSealed = true; a.isNonPerishable = true;
+    a.productBatchNumber = "B-001"; a.isSealed = true; a.isNonPerishable = true; a.targetOrganization = "Sample Relief Organization";
     a.status = DonationStatus::UnderReview; a.createdAt = "2026-11-30T10:00:00Z";
     Donation b = a;
     b.id = 2; b.donorName = "Demo Donor B"; b.status = DonationStatus::HandedOver;

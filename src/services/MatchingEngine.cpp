@@ -121,6 +121,11 @@ std::vector<MatchResult> MatchingEngine::generateMatches(
                 !sameText(donation.unit, request.unit)) {
                 continue;
             }
+            // A donor may choose one specific organization: that stock is offered to it only.
+            const bool designated = !normalized(donation.targetOrganization).empty();
+            if (designated && !sameText(donation.targetOrganization, request.organizationName)) {
+                continue;
+            }
 
             // Never allocate more than what is left on either side.
             const int quantity = std::min(requestSlot.remaining, donationSlot.remaining);
@@ -140,7 +145,8 @@ std::vector<MatchResult> MatchingEngine::generateMatches(
                                 ") to request #" + std::to_string(request.id) + " (urgency " +
                                 std::to_string(request.urgencyLevel) + ", needed by " +
                                 request.neededByDate + "). Same category and unit; earliest-expiry " +
-                                "stock is used first and the most urgent requests are served first.";
+                                "stock is used first and the most urgent requests are served first." +
+                                (designated ? " The donor chose this organization." : "");
             matches.push_back(std::move(match));
         }
     }

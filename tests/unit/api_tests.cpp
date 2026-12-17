@@ -276,14 +276,46 @@ int main() {
         f.call("GET", "/api/reports/summary", "", 501);  // ReportService not wired yet
     }
 
+    // ---- donor chooses a specific organization ----
+    {
+        Fixture f(false);
+        json body = json::parse(donationBody("Rice", 40, "2099-03-01"));
+        body["targetOrganization"] = "  Org B  ";
+        const json created = f.call("POST", "/api/donations", body.dump(), 201)["data"];
+        assert(created["targetOrganization"] == "Org B");  // trimmed
+        assert(json::parse(f.client->Get("/api/donations/1")->body)["data"]["targetOrganization"] == "Org B");
+        // A donation without the field is open to any organization.
+        assert(f.call("POST", "/api/donations", donationBody("Rice", 40, "2099-03-01"), 201)["data"]["targetOrganization"] == "");
+        f.call("POST", "/api/donations", R"({"targetOrganization":5})", 400);
+        // It can be changed later (partial update keeps everything else).
+        const json changed = f.call("PUT", "/api/donations/2", R"({"targetOrganization":"Org A"})", 200)["data"];
+        assert(changed["targetOrganization"] == "Org A" && changed["category"] == "Rice");
+
+        moveDonationToReceived(f, 1);
+        moveDonationToReceived(f, 2);
+        json orgA = json::parse(requestBody("Rice", 30, 5)); orgA["organizationName"] = "Org A";
+        json orgB = json::parse(requestBody("Rice", 30, 1)); orgB["organizationName"] = "Org B";
+        f.call("POST", "/api/requests", orgA.dump(), 201);
+        f.call("POST", "/api/requests", orgB.dump(), 201);
+        f.call("PUT", "/api/requests/1", R"({"status":"APPROVED"})", 200);
+        f.call("PUT", "/api/requests/2", R"({"status":"APPROVED"})", 200);
+        const json run = f.call("POST", "/api/matches/run", "", 200)["data"];
+        assert(run.size() == 2);
+        for (const json& m : run) {
+            // donation 1 -> request 2 (Org B) only; donation 2 -> request 1 (Org A) only
+            assert((m["donationId"] == 1) == (m["requestId"] == 2));
+        }
+    }
+
     // ---- JSON conversion round trip (shared with JsonStorage) ----
     {
         Donation d;
-        d.id = 3; d.donorName = "A"; d.category = "Rice"; d.totalQuantity = 9; d.availableQuantity = 4;
+        d.id = 3; d.targetOrganization = "Org Z"; d.donorName = "A"; d.category = "Rice"; d.totalQuantity = 9; d.availableQuantity = 4;
         d.expiryDate = "2099-01-01"; d.status = DonationStatus::HandedOver;
         Donation back;
         applyJson(toJson(d), back);
         assert(back.id == 3 && back.availableQuantity == 4 && back.status == DonationStatus::HandedOver);
+        assert(back.targetOrganization == "Org Z" && toJson(d)["targetOrganization"] == "Org Z");
         assert(toJson(d)["status"] == "HANDED_OVER");
         MatchResult m;
         m.status = MatchStatus::Proposed;

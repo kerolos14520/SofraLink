@@ -14,10 +14,11 @@
         : 'http://localhost:8080';
 
   class ApiError extends Error {
-    constructor(message, status, errors) {
+    constructor(message, status, errors, code) {
       super(message);
       this.name = 'ApiError';
       this.status = status;
+      this.code = code || '';
       this.errors = errors && errors.length ? errors : [message];
     }
   }
@@ -32,10 +33,7 @@
     try {
       response = await fetch(API_BASE + path, options);
     } catch (networkError) {
-      throw new ApiError(
-        'Cannot reach the SofraLink server. Start the C++ server (SofraLink / SofraLink.exe) and try again.',
-        0
-      );
+      throw new ApiError('Cannot reach the SofraLink server.', 0, null, 'network');
     }
     let payload = null;
     try {
@@ -44,7 +42,7 @@
       /* handled below */
     }
     if (!payload) {
-      throw new ApiError('The server sent an unexpected response (HTTP ' + response.status + ').', response.status);
+      throw new ApiError('The server sent an unexpected response (HTTP ' + response.status + ').', response.status, null, 'unexpected');
     }
     if (!response.ok || payload.success === false) {
       throw new ApiError(payload.message || 'Request failed (HTTP ' + response.status + ').', response.status, payload.errors);
@@ -89,17 +87,27 @@
     return node;
   }
 
+  const i18n = global.SofraI18n;
+
   function statusLabel(status) {
-    const words = String(status || '').toLowerCase().split('_').join(' ');
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    return i18n.status(status);
   }
 
   function statusBadge(status) {
     return el('span', { class: 'badge badge-' + String(status || '').toLowerCase().split('_').join('-'), text: statusLabel(status) });
   }
 
+  // The C++ services join several validation problems into one text ("a; b; c"): show one line per problem.
+  function splitProblems(lines) {
+    return lines.reduce((all, line) => all.concat(String(line).split(/;\s*/).filter(Boolean)), []);
+  }
+
+  // Human-readable (and translated) lines for an error thrown by SofraApi.
   function messageList(error) {
-    return error && error.errors ? error.errors : [error && error.message ? error.message : String(error)];
+    if (error && error.code === 'network') return [i18n.t('error.network')];
+    if (error && error.code === 'unexpected') return [i18n.t('error.unexpected')];
+    if (error && error.errors) return splitProblems(error.errors).map(i18n.serverMessage);
+    return [error && error.message ? i18n.serverMessage(error.message) : i18n.t('error.generic')];
   }
 
   // Shows a one-off message (success / error) in an aria-live region.
@@ -117,14 +125,14 @@
 
   // Page "state" area: loading / empty / error (with Retry).
   function showLoading(stateEl, text) {
-    stateEl.replaceChildren(el('p', { class: 'state state-loading', text: text || 'Loading...' }));
+    stateEl.replaceChildren(el('p', { class: 'state state-loading', text: text || i18n.t('common.loading') }));
   }
   function showEmpty(stateEl, text) {
     stateEl.replaceChildren(el('p', { class: 'state state-empty', text: text }));
   }
   function showError(stateEl, error, retry) {
     const children = [el('p', { text: messageList(error).join(' ') })];
-    if (retry) children.push(el('button', { type: 'button', class: 'btn', text: 'Try again', onclick: retry }));
+    if (retry) children.push(el('button', { type: 'button', class: 'btn', text: i18n.t('common.tryAgain'), onclick: retry }));
     stateEl.replaceChildren(el('div', { class: 'state state-error', role: 'alert' }, children));
   }
   function clearState(stateEl) {
@@ -156,9 +164,43 @@
     select.replaceChildren(...values.map((v) => el('option', { value: v, text: labelFn ? labelFn(v) : v })));
   }
 
+  /* ---- "pick from a list, or Other..." fields ---- */
+  const OTHER = '__other__';
+
+  // Fills <select> with `items` ({value}) keeping the current choice; optional blank first option and Other....
+  function fillChoice(select, items, labelFn, options) {
+    const opts = options || {};
+    const previous = select.value;
+    const nodes = [];
+    if (opts.blankLabel !== undefined) nodes.push(el('option', { value: '', text: opts.blankLabel }));
+    items.forEach((item) => nodes.push(el('option', { value: item.value, text: labelFn(item.value) })));
+    if (opts.other) nodes.push(el('option', { value: OTHER, text: i18n.t('common.other') }));
+    select.replaceChildren(...nodes);
+    if (previous && Array.from(select.options).some((o) => o.value === previous)) select.value = previous;
+  }
+
+  function bindOther(select, otherInput) {
+    const sync = () => { otherInput.hidden = select.value !== OTHER; if (otherInput.hidden) otherInput.value = ''; };
+    select.addEventListener('change', sync);
+    sync();
+    return sync;
+  }
+
+  function readChoice(select, otherInput) {
+    return select.value === OTHER ? otherInput.value.trim() : select.value;
+  }
+
+  function setChoice(select, otherInput, value, isKnown) {
+    if (!value) { select.value = ''; if (select.value !== '') select.selectedIndex = 0; }
+    else if (isKnown(value)) select.value = value;
+    else { select.value = OTHER; otherInput.value = value; }
+    otherInput.hidden = select.value !== OTHER;
+  }
+
   global.SofraApi = SofraApi;
   global.SofraUi = {
     el, statusLabel, statusBadge, messageList, showMessage, clearMessage,
     showLoading, showEmpty, showError, clearState, setBusy, table, fillSelect,
+    fillChoice, bindOther, readChoice, setChoice, OTHER,
   };
 })(window);

@@ -16,5 +16,8 @@ struct Donation {
     bool isNonPerishable{false};
     DonationStatus status{DonationStatus::Submitted};
     std::string createdAt;
+    // Optional (contract v1.2): organizationName of the one organization the donor chose.
+    // Empty = any organization (the matching engine decides).
+    std::string targetOrganization;
 };
 } // namespace sofralink

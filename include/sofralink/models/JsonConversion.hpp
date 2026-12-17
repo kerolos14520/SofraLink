@@ -153,7 +153,8 @@ inline nlohmann::json toJson(const Donation& d) {
             {"isSealed", d.isSealed},
             {"isNonPerishable", d.isNonPerishable},
             {"status", toString(d.status)},
-            {"createdAt", d.createdAt}};
+            {"createdAt", d.createdAt},
+            {"targetOrganization", d.targetOrganization}};
 }
 
 inline nlohmann::json toJson(const FoodRequest& r) {
@@ -213,6 +214,7 @@ inline void applyJson(const nlohmann::json& j, Donation& target) {
     readBool(j, "isNonPerishable", target.isNonPerishable);
     readEnum(j, "status", kDonationStatuses, target.status);
     readString(j, "createdAt", target.createdAt);
+    readString(j, "targetOrganization", target.targetOrganization);
 }
 
 inline void applyJson(const nlohmann::json& j, FoodRequest& target) {

@@ -1,166 +1,185 @@
-/* Requests page: list, add, details, edit, cancel, change status.
- * Validation and status rules are enforced by the C++ API; this file only shows its answers. */
+/* Requests page: list, add, edit, cancel and approve/reject. Validation and status rules are enforced by the
+ * C++ API; this file only shows its answers. */
 (function () {
   'use strict';
-  const api = SofraApi;
-  const ui = SofraUi;
+  const api = SofraApi, ui = SofraUi, i18n = SofraI18n, catalog = SofraCatalog, t = i18n.t;
 
-  const STATUSES = ['PENDING', 'APPROVED', 'PARTIALLY_FULFILLED', 'FULFILLED', 'REJECTED', 'CANCELLED'];
-  // Decisions a person can take from the UI. FULFILLED / PARTIALLY_FULFILLED are set by allocation, not here.
-  const DECISIONS = ['APPROVED', 'REJECTED'];
-  const URGENCY_LABELS = { 1: '1 - Low', 2: '2 - Normal', 3: '3 - Medium', 4: '4 - High', 5: '5 - Critical' };
+  const FINISHED = ['FULFILLED', 'REJECTED', 'CANCELLED'];
 
   const $ = (id) => document.getElementById(id);
-  const messageEl = $('message'), stateEl = $('state'), listEl = $('list');
-  const filterEl = $('filter'), statusFilterEl = $('status-filter');
+  const messageEl = $('message'), stateEl = $('state'), listEl = $('list'), filterEl = $('filter');
   const addBtn = $('add-btn'), formPanel = $('form-panel'), formEl = $('request-form'), formTitle = $('form-title'), saveBtn = $('save-btn');
-  const detailsPanel = $('details-panel'), detailsEl = $('details'), nextStatusEl = $('next-status'), statusBtn = $('status-btn');
+  const orgSel = $('organizationSelect'), orgOther = $('organizationOther');
+  const categorySel = $('categorySelect'), categoryOther = $('categoryOther'), unitSel = $('unitSelect'), urgencySel = $('urgencyLevel');
 
   let requests = [];
   let editingId = null;
-  let detailId = null;
+  let loadError = null;
+  let loaded = false;
+
+  const urgencyLabel = (n) => n + ' - ' + t('urgency.' + n);
 
   function visible() {
     const text = filterEl.value.trim().toLowerCase();
-    const status = statusFilterEl.value;
-    return requests.filter((r) => {
-      if (status && r.status !== status) return false;
-      if (!text) return true;
-      return [r.organizationName, r.category, r.location].some((v) => String(v || '').toLowerCase().includes(text));
-    });
+    if (!text) return requests;
+    return requests.filter((r) => [r.organizationName, catalog.orgLabel(r.organizationName), r.category, catalog.categoryLabel(r.category), r.location]
+      .some((value) => String(value || '').toLowerCase().includes(text)));
+  }
+
+  function actionsFor(r) {
+    if (FINISHED.indexOf(r.status) !== -1) return '';
+    const buttons = [];
+    if (r.status === 'PENDING') {
+      buttons.push(ui.el('button', { type: 'button', class: 'btn btn-small', text: t('action.APPROVED'), onclick: () => changeStatus(r.id, 'APPROVED') }));
+      buttons.push(ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: t('action.REJECTED'), onclick: () => changeStatus(r.id, 'REJECTED') }));
+    }
+    buttons.push(ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: t('common.edit'), 'aria-label': t('common.edit') + ' #' + r.id, onclick: () => openForm(r) }));
+    buttons.push(ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: t('common.cancel'), 'aria-label': t('common.cancel') + ' #' + r.id, onclick: () => cancel(r.id) }));
+    return ui.el('div', { class: 'actions' }, buttons);
   }
 
   function render() {
+    if (loadError) {
+      listEl.replaceChildren();
+      ui.showError(stateEl, new api.ApiError(loadError.message, loadError.status, loadError.errors, loadError.code), load);
+      return;
+    }
+    if (!loaded) return;
     const rows = visible();
-    if (!requests.length) {
-      listEl.replaceChildren();
-      ui.showEmpty(stateEl, 'No requests yet. Use "Add request" to register the first one.');
-      return;
-    }
-    if (!rows.length) {
-      listEl.replaceChildren();
-      ui.showEmpty(stateEl, 'No request matches the current search or status filter.');
-      return;
-    }
+    if (!requests.length) { listEl.replaceChildren(); ui.showEmpty(stateEl, t('req.empty')); return; }
+    if (!rows.length) { listEl.replaceChildren(); ui.showEmpty(stateEl, t('req.noResults')); return; }
     ui.clearState(stateEl);
     listEl.replaceChildren(
       ui.table(
-        ['ID', 'Organization', 'Category', 'Requested', 'Remaining', 'Urgency', 'Needed by', 'Status', 'Actions'],
+        [t('common.id'), t('req.colOrganization'), t('req.colCategory'), t('req.colQuantity'), t('req.colUrgency'), t('req.colNeededBy'), t('common.status'), t('common.actions')],
         rows.map((r) => [
-          r.id, r.organizationName, r.category, r.requestedQuantity + ' ' + r.unit, r.remainingQuantity + ' ' + r.unit,
-          URGENCY_LABELS[r.urgencyLevel] || String(r.urgencyLevel), r.neededByDate, ui.statusBadge(r.status),
-          ui.el('span', { class: 'actions' }, [
-            ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: 'Details', 'aria-label': 'Details of request ' + r.id, onclick: () => showDetails(r.id) }),
-            ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: 'Edit', 'aria-label': 'Edit request ' + r.id, onclick: () => openForm(r) }),
-            ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: 'Cancel', 'aria-label': 'Cancel request ' + r.id, onclick: () => cancel(r.id) }),
-          ]),
+          r.id,
+          catalog.orgLabel(r.organizationName),
+          catalog.categoryLabel(r.category),
+          r.remainingQuantity + ' / ' + r.requestedQuantity + ' ' + catalog.unitLabel(r.unit),
+          urgencyLabel(r.urgencyLevel),
+          r.neededByDate,
+          ui.statusBadge(r.status),
+          actionsFor(r),
         ]),
-        'Requests'
+        t('req.table')
       )
     );
   }
 
   async function load() {
-    ui.showLoading(stateEl, 'Loading requests...');
+    ui.showLoading(stateEl, t('req.loading'));
     try {
       requests = await api.listRequests();
-      render();
+      loadError = null;
+      loaded = true;
     } catch (error) {
-      listEl.replaceChildren();
-      ui.showError(stateEl, error, load);
+      loadError = error;
     }
+    render();
+  }
+
+  /* ---- form ---- */
+  function fillLists() {
+    ui.fillChoice(orgSel, catalog.organizations, catalog.orgLabel, { other: true });
+    ui.fillChoice(categorySel, catalog.categories, catalog.categoryLabel, { other: true });
+    ui.fillChoice(unitSel, catalog.units, catalog.unitLabel);
+    ui.fillChoice(urgencySel, [1, 2, 3, 4, 5].map((n) => ({ value: String(n) })), (v) => urgencyLabel(v));
+  }
+  const syncOrgOther = ui.bindOther(orgSel, orgOther);
+  const syncCategoryOther = ui.bindOther(categorySel, categoryOther);
+  categorySel.addEventListener('change', () => {
+    const unit = catalog.defaultUnit(categorySel.value);
+    if (unit) unitSel.value = unit; // convenience only: still editable
+  });
+
+  function setFormTexts() {
+    formTitle.textContent = editingId === null ? t('req.formAdd') : t('req.formEdit', { id: editingId });
+    saveBtn.textContent = editingId === null ? t('req.save') : t('req.saveChanges');
   }
 
   function openForm(request) {
     editingId = request ? request.id : null;
     formEl.reset();
-    $('unit').value = 'kg';
-    $('urgencyLevel').value = '3';
+    fillLists();
+    urgencySel.value = '3';
     if (request) {
-      ['organizationName', 'category', 'requestedQuantity', 'unit', 'neededByDate', 'location'].forEach((k) => { $(k).value = request[k]; });
-      $('urgencyLevel').value = String(request.urgencyLevel);
+      ui.setChoice(orgSel, orgOther, request.organizationName, catalog.isKnownOrg);
+      ui.setChoice(categorySel, categoryOther, request.category, catalog.isKnownCategory);
+      $('requestedQuantity').value = request.requestedQuantity;
+      if (!Array.from(unitSel.options).some((o) => o.value === request.unit)) unitSel.append(ui.el('option', { value: request.unit, text: request.unit }));
+      unitSel.value = request.unit;
+      urgencySel.value = String(request.urgencyLevel);
+      $('neededByDate').value = request.neededByDate;
+      $('location').value = request.location;
+    } else {
+      orgSel.selectedIndex = 0;
+      categorySel.selectedIndex = 0;
+      unitSel.value = catalog.defaultUnit(categorySel.value) || 'kg';
     }
-    formTitle.textContent = request ? 'Edit request #' + request.id : 'Add request';
-    saveBtn.textContent = request ? 'Save changes' : 'Save request';
+    syncOrgOther();
+    syncCategoryOther();
+    setFormTexts();
     formPanel.hidden = false;
     addBtn.setAttribute('aria-expanded', 'true');
-    $('organizationName').focus();
+    orgSel.focus();
   }
   function closeForm() {
     formPanel.hidden = true;
     editingId = null;
     addBtn.setAttribute('aria-expanded', 'false');
   }
+
   function readForm() {
-    const data = {};
-    ['organizationName', 'category', 'unit', 'neededByDate', 'location'].forEach((k) => { data[k] = $(k).value.trim(); });
+    const data = {
+      organizationName: catalog.canonicalOrg(ui.readChoice(orgSel, orgOther)),
+      category: catalog.canonicalCategory(ui.readChoice(categorySel, categoryOther)),
+      unit: unitSel.value,
+      urgencyLevel: Number(urgencySel.value),
+      neededByDate: $('neededByDate').value,
+      location: $('location').value.trim(),
+    };
     if ($('requestedQuantity').value !== '') data.requestedQuantity = Number($('requestedQuantity').value);
-    data.urgencyLevel = Number($('urgencyLevel').value);
     return data;
   }
 
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
     ui.clearMessage(messageEl);
-    ui.setBusy(saveBtn, true, 'Saving...');
+    ui.setBusy(saveBtn, true, t('common.saving'));
     try {
-      const saved = editingId === null ? await api.createRequest(readForm()) : await api.updateRequest(editingId, readForm());
-      ui.showMessage(messageEl, 'success', editingId === null ? 'Request #' + saved.id + ' created.' : 'Request #' + saved.id + ' updated.');
+      const wasNew = editingId === null;
+      const saved = wasNew ? await api.createRequest(readForm()) : await api.updateRequest(editingId, readForm());
+      ui.showMessage(messageEl, 'success', t(wasNew ? 'req.created' : 'req.updated', { id: saved.id }));
       closeForm();
       await load();
-      if (detailId !== null) showDetails(detailId, true);
     } catch (error) {
       ui.showMessage(messageEl, 'error', ui.messageList(error));
     } finally {
       ui.setBusy(saveBtn, false);
+      setFormTexts();
     }
   });
 
-  async function showDetails(id, quiet) {
+  /* ---- row actions ---- */
+  async function changeStatus(id, status) {
+    ui.clearMessage(messageEl);
     try {
-      const r = await api.getRequest(id);
-      detailId = r.id;
-      const fields = [
-        ['ID', r.id], ['Organization', r.organizationName], ['Category', r.category], ['Requested quantity', r.requestedQuantity + ' ' + r.unit],
-        ['Remaining quantity', r.remainingQuantity + ' ' + r.unit], ['Urgency level', URGENCY_LABELS[r.urgencyLevel] || r.urgencyLevel],
-        ['Needed by', r.neededByDate], ['Location', r.location], ['Created at', r.createdAt],
-      ];
-      const dl = ui.el('dl', { class: 'details' });
-      fields.forEach(([k, v]) => dl.append(ui.el('dt', { text: k }), ui.el('dd', { text: String(v) })));
-      dl.append(ui.el('dt', { text: 'Status' }), ui.el('dd', {}, [ui.statusBadge(r.status)]));
-      detailsEl.replaceChildren(dl);
-      ui.fillSelect(nextStatusEl, DECISIONS, ui.statusLabel);
-      detailsPanel.hidden = false;
-      if (!quiet) detailsPanel.scrollIntoView({ block: 'nearest' });
+      const r = await api.updateRequest(id, { status });
+      ui.showMessage(messageEl, 'success', t('req.statusNow', { id: r.id, status: i18n.status(r.status) }));
+      await load();
     } catch (error) {
       ui.showMessage(messageEl, 'error', ui.messageList(error));
     }
   }
 
-  statusBtn.addEventListener('click', async () => {
-    if (detailId === null) return;
-    ui.clearMessage(messageEl);
-    ui.setBusy(statusBtn, true, 'Updating...');
-    try {
-      const r = await api.updateRequest(detailId, { status: nextStatusEl.value });
-      ui.showMessage(messageEl, 'success', 'Request #' + r.id + ' is now ' + ui.statusLabel(r.status) + '.');
-      await load();
-      await showDetails(r.id, true);
-    } catch (error) {
-      ui.showMessage(messageEl, 'error', ui.messageList(error));
-    } finally {
-      ui.setBusy(statusBtn, false);
-    }
-  });
-
   async function cancel(id) {
-    if (!window.confirm('Cancel request #' + id + '? The record is kept but can no longer be matched.')) return;
+    if (!window.confirm(t('req.confirmCancel', { id }))) return;
     ui.clearMessage(messageEl);
     try {
       await api.cancelRequest(id);
-      ui.showMessage(messageEl, 'success', 'Request #' + id + ' cancelled.');
+      ui.showMessage(messageEl, 'success', t('req.cancelled', { id }));
       await load();
-      if (detailId === id) showDetails(id, true);
     } catch (error) {
       ui.showMessage(messageEl, 'error', ui.messageList(error));
     }
@@ -168,10 +187,15 @@
 
   addBtn.addEventListener('click', () => (formPanel.hidden ? openForm(null) : closeForm()));
   $('cancel-form-btn').addEventListener('click', closeForm);
-  $('close-details-btn').addEventListener('click', () => { detailsPanel.hidden = true; detailId = null; });
   filterEl.addEventListener('input', render);
-  statusFilterEl.addEventListener('change', render);
-  ui.fillSelect(statusFilterEl, [''].concat(STATUSES), (s) => (s ? ui.statusLabel(s) : 'All statuses'));
-  ui.fillSelect($('urgencyLevel'), ['1', '2', '3', '4', '5'], (v) => URGENCY_LABELS[v]);
+  i18n.onChange(() => {
+    ui.clearMessage(messageEl);
+    fillLists();
+    setFormTexts();
+    render();
+  });
+
+  fillLists();
   load();
+  if (new URLSearchParams(window.location.search).get('new') === '1') openForm(null); // "We need food" shortcut
 })();

@@ -1,88 +1,133 @@
-/* Donations page: list, add, details, edit, cancel, change status.
- * Every rule (validation, allowed status changes) is enforced by the C++ API; this file only shows its answers. */
+/* Donations page: list, add (optionally for one specific organization), edit, cancel and move a donation to its
+ * next step. Every rule (validation, allowed status changes) is enforced by the C++ API; this file only shows its answers. */
 (function () {
   'use strict';
-  const api = SofraApi;
-  const ui = SofraUi;
+  const api = SofraApi, ui = SofraUi, i18n = SofraI18n, catalog = SofraCatalog, t = i18n.t;
 
-  const STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'ACCEPTED', 'RECEIVED', 'AGGREGATED', 'PACKED', 'HANDED_OVER', 'DELIVERED', 'REJECTED', 'CANCELLED'];
-  // UI hint only (which option is pre-selected). The server decides what is really allowed.
-  const NEXT_HINT = { SUBMITTED: 'ACCEPTED', UNDER_REVIEW: 'ACCEPTED', ACCEPTED: 'RECEIVED', RECEIVED: 'AGGREGATED', AGGREGATED: 'PACKED', PACKED: 'HANDED_OVER', HANDED_OVER: 'DELIVERED' };
+  // UI hint only (which single button is offered). The server decides what is really allowed.
+  const NEXT = { SUBMITTED: 'ACCEPTED', UNDER_REVIEW: 'ACCEPTED', ACCEPTED: 'RECEIVED', RECEIVED: 'AGGREGATED', AGGREGATED: 'PACKED', PACKED: 'HANDED_OVER', HANDED_OVER: 'DELIVERED' };
+  const CAN_REJECT = ['SUBMITTED', 'UNDER_REVIEW'];
+  const FINISHED = ['REJECTED', 'CANCELLED', 'DELIVERED'];
 
   const $ = (id) => document.getElementById(id);
-  const messageEl = $('message'), stateEl = $('state'), listEl = $('list');
-  const filterEl = $('filter'), statusFilterEl = $('status-filter');
+  const messageEl = $('message'), stateEl = $('state'), listEl = $('list'), filterEl = $('filter');
   const addBtn = $('add-btn'), formPanel = $('form-panel'), formEl = $('donation-form'), formTitle = $('form-title'), saveBtn = $('save-btn');
-  const detailsPanel = $('details-panel'), detailsEl = $('details'), nextStatusEl = $('next-status'), statusBtn = $('status-btn');
+  const targetSel = $('targetOrganization'), categorySel = $('categorySelect'), categoryOther = $('categoryOther'), unitSel = $('unitSelect');
 
   let donations = [];
   let editingId = null;
-  let detailId = null;
+  let loadError = null;
+  let loaded = false;
 
+  /* ---- list ---- */
   function visible() {
     const text = filterEl.value.trim().toLowerCase();
-    const status = statusFilterEl.value;
-    return donations.filter((d) => {
-      if (status && d.status !== status) return false;
-      if (!text) return true;
-      return [d.donorName, d.category, d.location, d.productBatchNumber].some((v) => String(v || '').toLowerCase().includes(text));
-    });
+    if (!text) return donations;
+    return donations.filter((d) => [d.donorName, d.category, catalog.categoryLabel(d.category), d.location, d.targetOrganization, d.targetOrganization && catalog.orgLabel(d.targetOrganization), d.productBatchNumber]
+      .some((value) => String(value || '').toLowerCase().includes(text)));
+  }
+
+  function actionsFor(d) {
+    if (FINISHED.indexOf(d.status) !== -1) return '';
+    const buttons = [];
+    if (NEXT[d.status]) {
+      buttons.push(ui.el('button', { type: 'button', class: 'btn btn-small', text: t('action.' + NEXT[d.status]), onclick: () => changeStatus(d.id, NEXT[d.status]) }));
+    }
+    if (CAN_REJECT.indexOf(d.status) !== -1) {
+      buttons.push(ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: t('action.REJECTED'), onclick: () => changeStatus(d.id, 'REJECTED') }));
+    }
+    buttons.push(ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: t('common.edit'), 'aria-label': t('common.edit') + ' #' + d.id, onclick: () => openForm(d) }));
+    buttons.push(ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: t('common.cancel'), 'aria-label': t('common.cancel') + ' #' + d.id, onclick: () => cancel(d.id) }));
+    return ui.el('div', { class: 'actions' }, buttons);
   }
 
   function render() {
+    if (loadError) {
+      listEl.replaceChildren();
+      ui.showError(stateEl, new api.ApiError(loadError.message, loadError.status, loadError.errors, loadError.code), load);
+      return;
+    }
+    if (!loaded) return;
     const rows = visible();
-    if (!donations.length) {
-      listEl.replaceChildren();
-      ui.showEmpty(stateEl, 'No donations yet. Use "Add donation" to register the first one.');
-      return;
-    }
-    if (!rows.length) {
-      listEl.replaceChildren();
-      ui.showEmpty(stateEl, 'No donation matches the current search or status filter.');
-      return;
-    }
+    if (!donations.length) { listEl.replaceChildren(); ui.showEmpty(stateEl, t('don.empty')); return; }
+    if (!rows.length) { listEl.replaceChildren(); ui.showEmpty(stateEl, t('don.noResults')); return; }
     ui.clearState(stateEl);
     listEl.replaceChildren(
       ui.table(
-        ['ID', 'Donor', 'Category', 'Quantity (available / total)', 'Expiry date', 'Batch number', 'Packaging', 'Status', 'Actions'],
+        [t('common.id'), t('don.colDonor'), t('don.colCategory'), t('don.colQuantity'), t('don.colExpiry'), t('don.colFor'), t('common.status'), t('common.actions')],
         rows.map((d) => [
-          d.id, d.donorName, d.category, d.availableQuantity + ' / ' + d.totalQuantity + ' ' + d.unit, d.expiryDate,
-          d.productBatchNumber || '-', (d.isSealed ? 'Sealed' : 'Not sealed') + (d.isNonPerishable ? ', non-perishable' : ', perishable'),
-          ui.statusBadge(d.status),
-          ui.el('span', { class: 'actions' }, [
-            ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: 'Details', 'aria-label': 'Details of donation ' + d.id, onclick: () => showDetails(d.id) }),
-            ui.el('button', { type: 'button', class: 'btn btn-secondary btn-small', text: 'Edit', 'aria-label': 'Edit donation ' + d.id, onclick: () => openForm(d) }),
-            ui.el('button', { type: 'button', class: 'btn btn-danger btn-small', text: 'Cancel', 'aria-label': 'Cancel donation ' + d.id, onclick: () => cancel(d.id) }),
+          d.id,
+          d.donorName,
+          ui.el('span', {}, [
+            document.createTextNode(catalog.categoryLabel(d.category)),
+            d.productBatchNumber ? ui.el('span', { class: 'cell-sub', text: t('don.batchLine', { batch: d.productBatchNumber }) }) : '',
           ]),
+          d.availableQuantity + ' / ' + d.totalQuantity + ' ' + catalog.unitLabel(d.unit),
+          d.expiryDate,
+          d.targetOrganization ? catalog.orgLabel(d.targetOrganization) : t('common.anyOrg'),
+          ui.statusBadge(d.status),
+          actionsFor(d),
         ]),
-        'Donations'
+        t('don.table')
       )
     );
   }
 
   async function load() {
-    ui.showLoading(stateEl, 'Loading donations...');
+    ui.showLoading(stateEl, t('don.loading'));
     try {
       donations = await api.listDonations();
-      render();
+      loadError = null;
+      loaded = true;
     } catch (error) {
-      listEl.replaceChildren();
-      ui.showError(stateEl, error, load);
+      loadError = error;
     }
+    render();
   }
 
   /* ---- form ---- */
+  function fillLists() {
+    ui.fillChoice(targetSel, catalog.organizations, catalog.orgLabel, { blankLabel: t('don.targetAny') });
+    ui.fillChoice(categorySel, catalog.categories, catalog.categoryLabel, { other: true });
+    ui.fillChoice(unitSel, catalog.units, catalog.unitLabel);
+  }
+  const syncOther = ui.bindOther(categorySel, categoryOther);
+  categorySel.addEventListener('change', () => {
+    const unit = catalog.defaultUnit(categorySel.value);
+    if (unit) unitSel.value = unit; // convenience only: still editable
+  });
+
+  function setTarget(value) {
+    if (value && !Array.from(targetSel.options).some((o) => o.value === value)) targetSel.append(ui.el('option', { value, text: catalog.orgLabel(value) }));
+    targetSel.value = value || '';
+  }
+
+  function setFormTexts() {
+    formTitle.textContent = editingId === null ? t('don.formAdd') : t('don.formEdit', { id: editingId });
+    saveBtn.textContent = editingId === null ? t('don.save') : t('don.saveChanges');
+  }
+
   function openForm(donation) {
     editingId = donation ? donation.id : null;
     formEl.reset();
-    $('unit').value = 'kg';
+    fillLists();
     if (donation) {
-      ['donorName', 'category', 'totalQuantity', 'unit', 'expiryDate', 'location', 'productBatchNumber'].forEach((k) => { $(k).value = donation[k]; });
-      $('isSealed').checked = donation.isSealed;
-      $('isNonPerishable').checked = donation.isNonPerishable;
+      $('donorName').value = donation.donorName;
+      ui.setChoice(categorySel, categoryOther, donation.category, catalog.isKnownCategory);
+      $('totalQuantity').value = donation.totalQuantity;
+      if (!Array.from(unitSel.options).some((o) => o.value === donation.unit)) unitSel.append(ui.el('option', { value: donation.unit, text: donation.unit }));
+      unitSel.value = donation.unit;
+      $('expiryDate').value = donation.expiryDate;
+      $('location').value = donation.location;
+      $('productBatchNumber').value = donation.productBatchNumber;
+      setTarget(donation.targetOrganization);
+      $('confirmFood').checked = donation.isSealed && donation.isNonPerishable;
+    } else {
+      categorySel.selectedIndex = 0;
+      unitSel.value = catalog.defaultUnit(categorySel.value) || 'kg';
     }
-    formTitle.textContent = donation ? 'Edit donation #' + donation.id : 'Add donation';
-    saveBtn.textContent = donation ? 'Save changes' : 'Save donation';
+    syncOther();
+    setFormTexts();
     formPanel.hidden = false;
     addBtn.setAttribute('aria-expanded', 'true');
     $('donorName').focus();
@@ -92,81 +137,60 @@
     editingId = null;
     addBtn.setAttribute('aria-expanded', 'false');
   }
+
   function readForm() {
-    const data = {};
-    ['donorName', 'category', 'unit', 'expiryDate', 'location', 'productBatchNumber'].forEach((k) => { data[k] = $(k).value.trim(); });
+    const data = {
+      donorName: $('donorName').value.trim(),
+      category: catalog.canonicalCategory(ui.readChoice(categorySel, categoryOther)),
+      unit: unitSel.value,
+      expiryDate: $('expiryDate').value,
+      location: $('location').value.trim(),
+      productBatchNumber: $('productBatchNumber').value.trim(),
+      targetOrganization: targetSel.value, // '' = any organization
+      isSealed: $('confirmFood').checked,  // one confirmation covers "sealed" and "non-perishable"
+      isNonPerishable: $('confirmFood').checked,
+    };
     if ($('totalQuantity').value !== '') data.totalQuantity = Number($('totalQuantity').value);
-    data.isSealed = $('isSealed').checked;
-    data.isNonPerishable = $('isNonPerishable').checked;
     return data;
   }
 
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
     ui.clearMessage(messageEl);
-    ui.setBusy(saveBtn, true, 'Saving...');
+    ui.setBusy(saveBtn, true, t('common.saving'));
     try {
-      const saved = editingId === null ? await api.createDonation(readForm()) : await api.updateDonation(editingId, readForm());
-      ui.showMessage(messageEl, 'success', (editingId === null ? 'Donation #' + saved.id + ' created.' : 'Donation #' + saved.id + ' updated.'));
+      const wasNew = editingId === null;
+      const saved = wasNew ? await api.createDonation(readForm()) : await api.updateDonation(editingId, readForm());
+      ui.showMessage(messageEl, 'success', t(wasNew ? 'don.created' : 'don.updated', { id: saved.id }));
       closeForm();
       await load();
-      if (detailId !== null) showDetails(detailId, true);
     } catch (error) {
       ui.showMessage(messageEl, 'error', ui.messageList(error)); // validation messages from the server
     } finally {
       ui.setBusy(saveBtn, false);
+      setFormTexts();
     }
   });
 
-  /* ---- details + status ---- */
-  async function showDetails(id, quiet) {
+  /* ---- row actions ---- */
+  async function changeStatus(id, status) {
+    ui.clearMessage(messageEl);
     try {
-      const d = await api.getDonation(id);
-      detailId = d.id;
-      const fields = [
-        ['ID', d.id], ['Donor', d.donorName], ['Category', d.category], ['Total quantity', d.totalQuantity + ' ' + d.unit],
-        ['Available quantity', d.availableQuantity + ' ' + d.unit], ['Expiry date', d.expiryDate], ['Location', d.location],
-        ['Product batch number', d.productBatchNumber || '-'], ['Packaging', d.isSealed ? 'Sealed' : 'Not sealed'],
-        ['Shelf life', d.isNonPerishable ? 'Non-perishable' : 'Perishable'], ['Created at', d.createdAt],
-      ];
-      const dl = ui.el('dl', { class: 'details' });
-      fields.forEach(([k, v]) => dl.append(ui.el('dt', { text: k }), ui.el('dd', { text: String(v) })));
-      dl.append(ui.el('dt', { text: 'Status' }), ui.el('dd', {}, [ui.statusBadge(d.status)]));
-      detailsEl.replaceChildren(dl);
-      const options = STATUSES.filter((s) => s !== d.status && s !== 'CANCELLED');
-      ui.fillSelect(nextStatusEl, options, ui.statusLabel);
-      if (NEXT_HINT[d.status] && options.includes(NEXT_HINT[d.status])) nextStatusEl.value = NEXT_HINT[d.status];
-      detailsPanel.hidden = false;
-      if (!quiet) detailsPanel.scrollIntoView({ block: 'nearest' });
+      const d = await api.updateDonation(id, { status });
+      ui.showMessage(messageEl, 'success', t('don.statusNow', { id: d.id, status: i18n.status(d.status) }));
+      await load();
     } catch (error) {
-      ui.showMessage(messageEl, 'error', ui.messageList(error));
+      ui.showMessage(messageEl, 'error', ui.messageList(error)); // e.g. a status change the workflow does not allow
     }
   }
 
-  statusBtn.addEventListener('click', async () => {
-    if (detailId === null) return;
-    ui.clearMessage(messageEl);
-    ui.setBusy(statusBtn, true, 'Updating...');
-    try {
-      const d = await api.updateDonation(detailId, { status: nextStatusEl.value });
-      ui.showMessage(messageEl, 'success', 'Donation #' + d.id + ' is now ' + ui.statusLabel(d.status) + '.');
-      await load();
-      await showDetails(d.id, true);
-    } catch (error) {
-      ui.showMessage(messageEl, 'error', ui.messageList(error)); // e.g. a status change the workflow does not allow
-    } finally {
-      ui.setBusy(statusBtn, false);
-    }
-  });
-
   async function cancel(id) {
-    if (!window.confirm('Cancel donation #' + id + '? The record is kept but can no longer be used.')) return;
+    if (!window.confirm(t('don.confirmCancel', { id }))) return;
     ui.clearMessage(messageEl);
     try {
       await api.cancelDonation(id);
-      ui.showMessage(messageEl, 'success', 'Donation #' + id + ' cancelled.');
+      ui.showMessage(messageEl, 'success', t('don.cancelled', { id }));
       await load();
-      if (detailId === id) showDetails(id, true);
     } catch (error) {
       ui.showMessage(messageEl, 'error', ui.messageList(error));
     }
@@ -174,9 +198,15 @@
 
   addBtn.addEventListener('click', () => (formPanel.hidden ? openForm(null) : closeForm()));
   $('cancel-form-btn').addEventListener('click', closeForm);
-  $('close-details-btn').addEventListener('click', () => { detailsPanel.hidden = true; detailId = null; });
   filterEl.addEventListener('input', render);
-  statusFilterEl.addEventListener('change', render);
-  ui.fillSelect(statusFilterEl, [''].concat(STATUSES), (s) => (s ? ui.statusLabel(s) : 'All statuses'));
+  i18n.onChange(() => {
+    ui.clearMessage(messageEl);
+    fillLists();
+    setFormTexts();
+    render();
+  });
+
+  fillLists();
   load();
+  if (new URLSearchParams(window.location.search).get('new') === '1') openForm(null); // "I want to donate" shortcut
 })();

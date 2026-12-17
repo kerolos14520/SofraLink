@@ -16,7 +16,7 @@ This contract is based on the six task instruction PDFs distributed to the team.
 
 ## Models
 ### Donation
-`id`, `donorName`, `category`, `totalQuantity`, `availableQuantity`, `unit`, `expiryDate`, `location`, `productBatchNumber`, `isSealed`, `isNonPerishable`, `status`, `createdAt`.
+`id`, `donorName`, `category`, `totalQuantity`, `availableQuantity`, `unit`, `expiryDate`, `location`, `productBatchNumber`, `isSealed`, `isNonPerishable`, `status`, `createdAt`, `targetOrganization` *(optional, added in v1.2 — see below)*.
 
 ### FoodRequest
 `id`, `organizationName`, `category`, `requestedQuantity`, `remainingQuantity`, `unit`, `urgencyLevel`, `location`, `neededByDate`, `status`, `createdAt`.
@@ -82,3 +82,15 @@ This contract is based on the six task instruction PDFs distributed to the team.
 - MatchingEngine returns proposals and does not mutate input vectors.
 - Never allocate more than donation.availableQuantity or request.remainingQuantity.
 - A missing interface or conflict must be reported to Member 1; do not silently invent a new signature.
+
+## Contract change v1.2 — `Donation::targetOrganization` (approved by Member 1)
+
+A donor can choose one specific receiving organization when registering a donation.
+
+- New optional field at the **end** of `Donation`: `std::string targetOrganization;` (JSON key `targetOrganization`).
+  Empty string (the default) means "any organization — let the matching engine decide".
+- It holds the same text as `FoodRequest::organizationName` of the chosen organization. Comparison is
+  case-insensitive and ignores leading/trailing spaces.
+- `MatchingEngine` offers a donation with a `targetOrganization` **only** to requests of that organization; the rest of
+  its quantity is never given to anyone else. Open donations behave exactly as before.
+- Backward compatible: old JSON files without the key load as "any organization"; no other field, enum or signature changed.

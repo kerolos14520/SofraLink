@@ -43,6 +43,15 @@ void sendServerError(httplib::Response& res, const std::string& message = "Inter
 }
 
 // ------------------------------------------------------------------ helpers
+std::string trimmed(const std::string& value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return "";
+    }
+    const auto last = value.find_last_not_of(" \t\r\n");
+    return value.substr(first, last - first + 1);
+}
+
 bool parseBody(const httplib::Request& req, httplib::Response& res, json& out) {
     out = json::parse(req.body, nullptr, /*allow_exceptions=*/false);
     if (out.is_discarded() || !out.is_object()) {
@@ -210,6 +219,7 @@ void ApiServer::Impl::registerDonationRoutes() {
                         sendFail(res, 400, {error.what()});
                         return;
                     }
+                    donation.targetOrganization = trimmed(donation.targetOrganization);
                     // Server-controlled fields: a new donation always starts as Submitted with its
                     // full quantity available; clients cannot choose id, status or createdAt.
                     donation.id = 0;
@@ -262,6 +272,7 @@ void ApiServer::Impl::registerDonationRoutes() {
                        sendFail(res, 400, {error.what()});
                        return;
                    }
+                   candidate.targetOrganization = trimmed(candidate.targetOrganization);
 
                    // "status" in the body moves the donation through its workflow. It is checked first so a
                    // rejected status change never leaves the other edits half-applied.

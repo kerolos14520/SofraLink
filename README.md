@@ -59,10 +59,17 @@ Data is saved after every successful change and loaded again at start-up. A corr
 with a clear message instead of being overwritten. `data/runtime/` is not committed; `data/sample/` holds example files.
 
 ### Typical demo scenario
-1. **Donations** page: add a sealed, non-perishable donation, then change its status to *Accepted* and then *Received*.
-2. **Requests** page: add a request and change its status to *Approved*.
-3. **Matching** page: click *Run matching* to see the proposed matches (nothing is reserved or delivered).
-4. **Dashboard**: totals, available quantity, pending requests and matches update from the API.
+1. **Donations** page: click *Add donation*. Optionally choose one specific organization in **Donate to** (otherwise the
+   system matches automatically), tick the confirmation that the food is sealed and non-perishable, and save.
+   Then use the row buttons: *Accept*, then *Confirm received*.
+2. **Requests** page: choose an organization from the list (or *Other...*), add the request, then click *Approve*.
+3. **Matching** page: click *Run matching* to see the proposed matches and, under *Show reason*, why each one was proposed.
+   A donation made for one organization is only offered to that organization. Nothing is reserved or delivered.
+4. **Dashboard**: totals, available food, pending requests and matches update from the API.
+
+The page header has a language button (English / العربية, the whole page switches to right-to-left) and a light/dark
+mode button; both choices are remembered by the browser. The organizations in the lists are simulated sample
+organizations defined in `frontend/assets/js/catalog.js`.
 
 ## Important documents
 

@@ -209,5 +209,45 @@ int main() {
         }
     }
 
+
+    // Donor-designated organization: the stock goes to that organization only.
+    {
+        Donation designated = makeDonation(1, "Rice", 50, "2099-01-01");
+        designated.targetOrganization = "Org B";
+        FoodRequest orgA = makeRequest(1, "Rice", 20, 5, "2099-01-01");   // more urgent, wrong organization
+        orgA.organizationName = "Org A";
+        FoodRequest orgB = makeRequest(2, "Rice", 20, 1, "2099-01-01");
+        orgB.organizationName = " org b ";                                // case/space-insensitive
+        const std::vector<Donation> donations{designated};
+        const std::vector<FoodRequest> requests{orgA, orgB};
+        const auto matches = engine.generateMatches(donations, requests);
+        assert(matches.size() == 1);
+        assert(matches[0].requestId == 2 && matches[0].allocatedQuantity == 20);
+        assert(matches[0].explanation.find("donor chose this organization") != std::string::npos);
+        checkNoOverAllocation(donations, requests, matches);
+
+        // Nobody else may take the rest of a designated donation.
+        assert(engine.generateMatches({designated}, {orgA}).empty());
+
+        // An open (undesignated) donation still serves any organization, most urgent first.
+        Donation open = makeDonation(3, "Rice", 50, "2099-01-01");
+        const auto openMatches = engine.generateMatches({open}, requests);
+        assert(openMatches.size() == 2 && openMatches[0].requestId == 1);
+        assert(openMatches[0].explanation.find("donor chose") == std::string::npos);
+
+        // Whitespace-only target means "any organization".
+        open.targetOrganization = "   ";
+        assert(engine.generateMatches({open}, requests).size() == 2);
+
+        // Designated stock and open stock together: the open donation covers the other request.
+        const auto mixed = engine.generateMatches({designated, open}, requests);
+        int toA = 0, toB = 0;
+        for (const MatchResult& m : mixed) {
+            (m.requestId == 1 ? toA : toB) += m.allocatedQuantity;
+            if (m.donationId == designated.id) assert(m.requestId == 2);
+        }
+        assert(toA == 20 && toB == 20);
+    }
+
     return 0;
 }

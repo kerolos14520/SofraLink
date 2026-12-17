@@ -1,15 +1,15 @@
 /* Dashboard: numbers come from GET /api/reports/summary, latest matches from GET /api/matches. */
 (function () {
   'use strict';
-  const api = SofraApi;
-  const ui = SofraUi;
+  const api = SofraApi, ui = SofraUi, i18n = SofraI18n, t = i18n.t;
   const stateEl = document.getElementById('state');
-  const messageEl = document.getElementById('message');
   const summaryEl = document.getElementById('summary');
   const cardsEl = document.getElementById('cards');
   const recentPanel = document.getElementById('recent-panel');
   const recentEl = document.getElementById('recent');
-  const refreshBtn = document.getElementById('refresh');
+
+  let data = null;
+  let loadError = null;
 
   function card(title, value, sub) {
     return ui.el('div', { class: 'card' }, [
@@ -19,28 +19,33 @@
     ]);
   }
 
-  function renderSummary(s) {
+  function render() {
+    if (loadError) {
+      summaryEl.hidden = true;
+      recentPanel.hidden = true;
+      ui.showError(stateEl, new api.ApiError(loadError.message, loadError.status, loadError.errors, loadError.code), load);
+      return;
+    }
+    if (!data) return;
+    const s = data.summary;
+    ui.clearState(stateEl);
     cardsEl.replaceChildren(
-      card('Total donations', s.totalDonations,
-        'Received ' + s.receivedDonations + ' - Accepted ' + s.acceptedDonations + ' - Rejected ' + s.rejectedDonations),
-      card('Available quantity', s.totalAvailableQuantity, 'In donations that are not rejected or cancelled'),
-      card('Pending requests', s.pendingRequests, 'Of ' + s.totalRequests + ' requests - ' + s.fulfilledRequests + ' fulfilled'),
-      card('Matches', s.totalMatches, 'Proposed ' + s.proposedMatches + ' - Completed ' + s.completedMatches),
-      card('Allocated quantity', s.totalAllocatedQuantity, 'In matches that are not rejected or cancelled')
+      card(t('dash.donations'), s.totalDonations, t('dash.donationsSub', { received: s.receivedDonations, accepted: s.acceptedDonations, rejected: s.rejectedDonations })),
+      card(t('dash.available'), s.totalAvailableQuantity, t('dash.availableSub')),
+      card(t('dash.pending'), s.pendingRequests, t('dash.pendingSub', { total: s.totalRequests, fulfilled: s.fulfilledRequests })),
+      card(t('dash.matches'), s.totalMatches, t('dash.matchesSub', { proposed: s.proposedMatches, completed: s.completedMatches, allocated: s.totalAllocatedQuantity }))
     );
     summaryEl.hidden = false;
-  }
 
-  function renderRecent(matches) {
-    if (!matches.length) {
-      recentEl.replaceChildren(ui.el('p', { class: 'state state-empty', text: 'No matches yet. Run matching from the Matching page.' }));
+    if (!data.matches.length) {
+      recentEl.replaceChildren(ui.el('p', { class: 'state state-empty', text: t('dash.noMatches') }));
     } else {
-      const latest = matches.slice(-5).reverse();
+      const latest = data.matches.slice(-5).reverse();
       recentEl.replaceChildren(
         ui.table(
-          ['Match', 'Donation', 'Request', 'Quantity', 'Status'],
+          [t('mat.colMatch'), t('mat.colDonation'), t('mat.colRequest'), t('mat.colQuantity'), t('common.status')],
           latest.map((m) => ['#' + m.matchId, '#' + m.donationId, '#' + m.requestId, m.allocatedQuantity, ui.statusBadge(m.status)]),
-          'Latest matches'
+          t('dash.latest')
         )
       );
     }
@@ -48,23 +53,19 @@
   }
 
   async function load() {
-    ui.clearMessage(messageEl);
-    ui.showLoading(stateEl, 'Loading dashboard...');
-    ui.setBusy(refreshBtn, true);
+    ui.showLoading(stateEl, t('dash.loading'));
     summaryEl.hidden = true;
     recentPanel.hidden = true;
     try {
       const [summary, matches] = await Promise.all([api.getReportSummary(), api.listMatches()]);
-      ui.clearState(stateEl);
-      renderSummary(summary);
-      renderRecent(matches);
+      data = { summary, matches };
+      loadError = null;
     } catch (error) {
-      ui.showError(stateEl, error, load);
-    } finally {
-      ui.setBusy(refreshBtn, false);
+      loadError = error;
     }
+    render();
   }
 
-  refreshBtn.addEventListener('click', load);
+  i18n.onChange(render);
   load();
 })();

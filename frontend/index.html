@@ -1,37 +1,1727 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard - SofraLink</title>
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <title>سفرة لينك | SofraLink</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Segoe UI"', 'Tahoma', '"Noto Sans Arabic"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { transition: background-color 0.2s ease, color 0.2s ease; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <div class="inner">
-      <a class="brand" href="index.html">SofraLink</a>
-      <nav class="site-nav" aria-label="Main navigation"><ul><li><a href="index.html" aria-current="page">Dashboard</a></li><li><a href="pages/donations.html">Donations</a></li><li><a href="pages/requests.html">Requests</a></li><li><a href="pages/matching.html">Matching</a></li></ul></nav>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <button type="button" id="brand-btn" class="flex items-center gap-2.5 text-start focus:outline-none group">
+          <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shadow-emerald-500/25 group-hover:scale-105 transition-transform">
+            <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white block leading-none" data-i18n="site.name">سفرة لينك</span>
+            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium" id="mode-indicator">وضع المحاكاة التفاعلي</span>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl" aria-label="Main navigation">
+          <button type="button" data-tab="dashboard" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span data-i18n="nav.dashboard">لوحة التحكم</span>
+          </button>
+          <button type="button" data-tab="donations" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+            <span data-i18n="nav.donations">التبرعات</span>
+            <span class="nav-count text-xs px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 tabular-nums" id="badge-donations">0</span>
+          </button>
+          <button type="button" data-tab="requests" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <i data-lucide="building-2" class="w-4 h-4"></i>
+            <span data-i18n="nav.requests">طلبات الجمعيات</span>
+            <span class="nav-count text-xs px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 tabular-nums" id="badge-requests">0</span>
+          </button>
+          <button type="button" data-tab="matching" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span data-i18n="nav.matching">المطابقة</span>
+            <span class="nav-count text-xs px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 tabular-nums" id="badge-matches">0</span>
+          </button>
+        </nav>
+
+        <!-- Controls: Language & Dark Mode -->
+        <div class="flex items-center gap-2">
+          <button type="button" id="lang-toggle" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors">
+            <i data-lucide="languages" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+            <span id="lang-label">English</span>
+          </button>
+          <button type="button" id="theme-toggle" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors" aria-label="Toggle theme">
+            <i data-lucide="sun" class="w-4 h-4 text-amber-500 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 text-slate-600 block dark:hidden"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation -->
+      <div class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto">
+        <button type="button" data-tab="dashboard" class="nav-tab flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-center" data-i18n="nav.dashboard">لوحة التحكم</button>
+        <button type="button" data-tab="donations" class="nav-tab flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-center" data-i18n="nav.donations">التبرعات</button>
+        <button type="button" data-tab="requests" class="nav-tab flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-center" data-i18n="nav.requests">طلبات الجمعيات</button>
+        <button type="button" data-tab="matching" class="nav-tab flex-1 whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-center" data-i18n="nav.matching">المطابقة</button>
+      </div>
     </div>
   </header>
-  <main id="main" tabindex="-1">
-    <h1>Dashboard</h1>
-    <p class="lead">Overview of donations, requests and matching results.</p>
-    <p class="notice">Academic prototype with simulated data only. It does not move aid across borders and does not represent any official organization.</p>
-    <div id="message" aria-live="polite"></div>
-    <div id="state" aria-live="polite"></div>
-    <section id="summary" aria-label="Summary" hidden>
-      <div class="cards" id="cards"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 inset-inline-end-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none" aria-live="polite"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6 fade-in">
+      <!-- Hero Role-Based Entry Banner -->
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 dark:from-emerald-900/90 dark:via-slate-900 dark:to-teal-950 text-white p-6 sm:p-8 shadow-lg border border-emerald-600/30">
+        <div class="relative z-10 grid lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm text-emerald-100 text-xs font-medium border border-white/15">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span data-i18n="hero.badge">منصة ربط التبرعات الغذائية بالجمعيات الخيرية</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-snug" data-i18n="dash.title">مرحباً بك في سفرة لينك</h1>
+            <p class="text-emerald-100/90 text-sm sm:text-base max-w-2xl leading-relaxed" data-i18n="dash.subtitle">نسهّل على المتبرعين توصيل فائض الطعام غير القابل للتلف، ونساعد الجمعيات الخيرية في الوصول للطلبات المناسبة وعمل مطابقة ذكية وشفافة.</p>
+          </div>
+
+          <!-- Quick Role Action Cards -->
+          <div class="lg:col-span-5 grid sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
+            <button type="button" id="quick-donate-btn" class="group text-start p-4 rounded-xl bg-white text-slate-900 hover:bg-emerald-50 transition-all shadow-md flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="package-plus" class="w-5 h-5"></i>
+                </span>
+                <i data-lucide="arrow-up-left" class="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-colors"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm" data-i18n="dash.iDonate">أريد التبرع بطعام</div>
+                <div class="text-xs text-slate-500 mt-0.5" data-i18n="dash.iDonateSub">سجّل تبرعك أو اختر جمعية</div>
+              </div>
+            </button>
+
+            <button type="button" id="quick-request-btn" class="group text-start p-4 rounded-xl bg-white/10 hover:bg-white/15 backdrop-blur-sm text-white border border-white/20 transition-all flex flex-col justify-between gap-3">
+              <div class="flex items-center justify-between">
+                <span class="w-10 h-10 rounded-lg bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                  <i data-lucide="hand-helping" class="w-5 h-5"></i>
+                </span>
+                <i data-lucide="arrow-up-left" class="w-4 h-4 text-emerald-200/70 group-hover:text-white transition-colors"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm" data-i18n="dash.weNeed">نحن جمعية نحتاج طعاماً</div>
+                <div class="text-xs text-emerald-100/80 mt-0.5" data-i18n="dash.weNeedSub">أضف طلب احتياج جديد</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+      <!-- Quick Match Readiness & Latest Activity -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Match Readiness Card -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="git-compare" class="w-5 h-5 text-emerald-600 dark:text-emerald-400"></i>
+                <span data-i18n="dash.matchCenter">مركز المطابقة السريعة</span>
+              </h2>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300" id="ready-pill">جاهز</span>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-400" data-i18n="dash.matchCenterSub">تتم المطابقة تلقائياً بين التبرعات بحالة «تم الاستلام» والطلبات «الموافق عليها» المتوافقة في النوع والوحدة.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3" id="readiness-stats"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="dash-run-match-btn" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors shadow-sm">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span data-i18n="mat.run">تشغيل المطابقة الآن</span>
+            </button>
+            <button type="button" id="dash-goto-match-btn" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors">
+              <span data-i18n="dash.goMatching">عرض التفاصيل</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Latest Matches -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-base flex items-center gap-2">
+              <i data-lucide="history" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+              <span data-i18n="dash.latest">آخر المطابقات المقترحة</span>
+            </h2>
+            <button type="button" id="dash-see-all-matches" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline" data-i18n="dash.seeAll">عرض الكل</button>
+          </div>
+          <div id="dash-recent-matches"></div>
+        </div>
+      </div>
     </section>
-    <section class="panel" id="recent-panel" aria-labelledby="recent-title" hidden>
-      <h2 id="recent-title">Latest proposed matches</h2>
-      <div id="recent"></div>
-      <p><a href="pages/matching.html">Open the matching page</a></p>
+
+    <!-- ==================== DONATIONS VIEW ==================== -->
+    <section id="view-donations" class="view-section hidden space-y-5 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight" data-i18n="don.title">إدارة التبرعات</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="don.subtitle">تتبع تبرعات الطعام من لحظة التسجيل حتى الاستلام والتوصيل للجمعيات.</p>
+        </div>
+        <button type="button" id="open-donation-modal" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="don.add">إضافة تبرع جديد</span>
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="grid sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-7 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 inset-inline-start-3.5 pointer-events-none"></i>
+            <input type="search" id="don-search" class="w-full ps-10 pe-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" data-i18n-placeholder="don.searchPlaceholder" placeholder="ابحث باسم المتبرع، نوع الطعام، الموقع، أو الجمعية...">
+          </div>
+          <div class="sm:col-span-5 flex items-center gap-2">
+            <select id="don-status-filter" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Donations Grid/List -->
+      <div id="donations-list" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
-    <p><button type="button" class="btn btn-secondary" id="refresh">Refresh</button></p>
+
+    <!-- ==================== REQUESTS VIEW ==================== -->
+    <section id="view-requests" class="view-section hidden space-y-5 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight" data-i18n="req.title">طلبات الجمعيات الخيرية</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="req.subtitle">تصفح احتياجات الجمعيات، اعتمد الطلبات، ورتّب الأولويات حسب درجة الاستعجال.</p>
+        </div>
+        <button type="button" id="open-request-modal" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span data-i18n="req.add">إضافة طلب جمعية</span>
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="grid sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 inset-inline-start-3.5 pointer-events-none"></i>
+            <input type="search" id="req-search" class="w-full ps-10 pe-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" data-i18n-placeholder="req.searchPlaceholder" placeholder="ابحث باسم الجمعية، نوع الطعام، أو الموقع...">
+          </div>
+          <div class="sm:col-span-3">
+            <select id="req-status-filter" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+          <div class="sm:col-span-3">
+            <select id="req-urgency-filter" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Requests Grid -->
+      <div id="requests-list" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== MATCHING VIEW ==================== -->
+    <section id="view-matching" class="view-section hidden space-y-5 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight" data-i18n="mat.title">المطابقة الذكية بين التبرعات والطلبات</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5" data-i18n="mat.hint">المطابقة تقترح أفضل الأزواج بناءً على تطابق الفئة والوحدة، وأقرب تاريخ انتهاء، وأعلى درجة استعجال.</p>
+        </div>
+        <button type="button" id="run-matching-btn" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-colors">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span data-i18n="mat.run">تشغيل المطابقة</span>
+        </button>
+      </div>
+
+      <!-- Eligible Pools Preview -->
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span data-i18n="mat.eligibleDonations">تبرعات جاهزة للمطابقة (تم الاستلام)</span>
+            </h2>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 tabular-nums" id="eligible-don-count">0</span>
+          </div>
+          <div id="eligible-don-list" class="space-y-1.5 text-xs text-slate-600 dark:text-slate-400"></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+              <span data-i18n="mat.eligibleRequests">طلبات جاهزة للمطابقة (موافق عليها)</span>
+            </h2>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 tabular-nums" id="eligible-req-count">0</span>
+          </div>
+          <div id="eligible-req-list" class="space-y-1.5 text-xs text-slate-600 dark:text-slate-400"></div>
+        </div>
+      </div>
+
+      <!-- Matches List -->
+      <div id="matches-list" class="space-y-3"></div>
+    </section>
+
   </main>
-  <footer class="site-footer">SofraLink - university prototype</footer>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/dashboard.js"></script>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400 px-4">
+    <span data-i18n="footer">سفرة لينك - منصة نموذجية لربط التبرعات الغذائية بالجمعيات الخيرية.</span>
+  </footer>
+
+  <!-- ==================== DONATION MODAL ==================== -->
+  <div id="donation-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="don-modal-title">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h2 id="don-modal-title" class="text-lg font-bold">إضافة تبرع</h2>
+        <button type="button" id="close-don-modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="donation-form" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="don-donor" class="block text-xs font-semibold mb-1.5" data-i18n="don.donor">اسم المتبرع</label>
+            <input type="text" id="don-donor" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="don-target" class="block text-xs font-semibold mb-1.5" data-i18n="don.target">التبرع إلى</label>
+            <select id="don-target" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label for="don-category" class="block text-xs font-semibold mb-1.5" data-i18n="don.category">نوع الطعام</label>
+            <select id="don-category" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <input type="text" id="don-category-other" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" data-i18n-placeholder="don.categoryOther" placeholder="اكتب نوع الطعام">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="don-qty" class="block text-xs font-semibold mb-1.5" data-i18n="don.quantity">الكمية</label>
+              <input type="number" id="don-qty" min="1" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label for="don-unit" class="block text-xs font-semibold mb-1.5" data-i18n="don.unit">الوحدة</label>
+              <select id="don-unit" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+          </div>
+          <div>
+            <label for="don-expiry" class="block text-xs font-semibold mb-1.5" data-i18n="don.expiry">تاريخ الانتهاء</label>
+            <input type="date" id="don-expiry" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="don-location" class="block text-xs font-semibold mb-1.5" data-i18n="don.location">الموقع</label>
+            <input type="text" id="don-location" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="sm:col-span-2">
+            <label for="don-batch" class="block text-xs font-semibold mb-1.5" data-i18n="don.batch">رقم الدفعة (اختياري)</label>
+            <input type="text" id="don-batch" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 cursor-pointer">
+          <input type="checkbox" id="don-confirm" class="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+          <span class="text-xs leading-relaxed text-slate-700 dark:text-slate-300" data-i18n="don.confirm">أؤكد أن الطعام في عبوته الأصلية المغلقة وأنه غير قابل للتلف.</span>
+        </label>
+
+        <div id="don-form-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancel-don-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800" data-i18n="common.cancel">إلغاء</button>
+          <button type="submit" id="save-don-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm" data-i18n="don.save">حفظ التبرع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== REQUEST MODAL ==================== -->
+  <div id="request-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+        <h2 id="req-modal-title" class="text-lg font-bold">إضافة طلب</h2>
+        <button type="button" id="close-req-modal" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="request-form" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label for="req-org" class="block text-xs font-semibold mb-1.5" data-i18n="req.organization">الجمعية / المنظمة</label>
+            <select id="req-org" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <input type="text" id="req-org-other" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" data-i18n-placeholder="req.orgOther" placeholder="اكتب اسم الجمعية">
+          </div>
+          <div>
+            <label for="req-category" class="block text-xs font-semibold mb-1.5" data-i18n="req.category">نوع الطعام</label>
+            <select id="req-category" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <input type="text" id="req-category-other" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" data-i18n-placeholder="req.categoryOther" placeholder="اكتب نوع الطعام">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="req-qty" class="block text-xs font-semibold mb-1.5" data-i18n="req.quantity">الكمية المطلوبة</label>
+              <input type="number" id="req-qty" min="1" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <div>
+              <label for="req-unit" class="block text-xs font-semibold mb-1.5" data-i18n="req.unit">الوحدة</label>
+              <select id="req-unit" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            </div>
+          </div>
+          <div>
+            <label for="req-urgency" class="block text-xs font-semibold mb-1.5" data-i18n="req.urgency">درجة الاستعجال</label>
+            <select id="req-urgency" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+          <div>
+            <label for="req-needed-by" class="block text-xs font-semibold mb-1.5" data-i18n="req.neededBy">مطلوب قبل</label>
+            <input type="date" id="req-needed-by" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label for="req-location" class="block text-xs font-semibold mb-1.5" data-i18n="req.location">الموقع</label>
+            <input type="text" id="req-location" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div id="req-form-error" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancel-req-modal" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800" data-i18n="common.cancel">إلغاء</button>
+          <button type="submit" id="save-req-btn" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shadow-sm" data-i18n="req.save">حفظ الطلب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL (replaces window.confirm) ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+        <span class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </span>
+        <h3 id="confirm-title" class="font-bold text-base text-slate-900 dark:text-white">تأكيد الإجراء</h3>
+      </div>
+      <p id="confirm-text" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="confirm-no" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800" data-i18n="common.cancel">إلغاء</button>
+        <button type="button" id="confirm-yes" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold" data-i18n="common.confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================================
+       1. CATALOG & DICTIONARY (Bilingual EN / AR)
+       ========================================================================= */
+    const ORGANIZATIONS = [
+      { value: 'Sample Relief Organization', ar: 'منظمة الإغاثة النموذجية' },
+      { value: 'Sample Community Food Bank', ar: 'بنك الطعام المجتمعي النموذجي' },
+      { value: 'Sample Family Aid Association', ar: 'جمعية دعم الأسر النموذجية' },
+      { value: 'Sample Hope Kitchen', ar: 'مطبخ الأمل النموذجي' },
+      { value: 'Sample Humanitarian Network', ar: 'الشبكة الإنسانية النموذجية' },
+    ];
+
+    const CATEGORIES = [
+      { value: 'Rice', ar: 'أرز', unit: 'kg' },
+      { value: 'Pasta', ar: 'مكرونة', unit: 'kg' },
+      { value: 'Dried legumes', ar: 'بقوليات جافة', unit: 'kg' },
+      { value: 'Flour', ar: 'دقيق', unit: 'kg' },
+      { value: 'Sugar and salt', ar: 'سكر وملح', unit: 'kg' },
+      { value: 'Cooking oil', ar: 'زيت طهي', unit: 'l' },
+      { value: 'Canned vegetables', ar: 'خضروات معلبة', unit: 'can' },
+      { value: 'Canned legumes', ar: 'بقوليات معلبة', unit: 'can' },
+      { value: 'Canned fish', ar: 'سمك معلب', unit: 'can' },
+      { value: 'Tomato paste', ar: 'معجون طماطم', unit: 'can' },
+      { value: 'Tea', ar: 'شاي', unit: 'box' },
+      { value: 'Powdered milk', ar: 'حليب بودرة', unit: 'kg' },
+    ];
+
+    const UNITS = [
+      { value: 'kg', ar: 'كجم' },
+      { value: 'l', ar: 'لتر' },
+      { value: 'can', ar: 'علبة' },
+      { value: 'box', ar: 'صندوق' },
+    ];
+
+    const DICT = {
+      ar: {
+        'site.name': 'سفرة لينك',
+        'mode.api': 'متصل بالخادم المحلي',
+        'mode.sim': 'وضع المحاكاة التفاعلي',
+        'nav.dashboard': 'لوحة التحكم',
+        'nav.donations': 'التبرعات',
+        'nav.requests': 'طلبات الجمعيات',
+        'nav.matching': 'المطابقة',
+        'hero.badge': 'منصة ربط التبرعات الغذائية بالجمعيات الخيرية',
+        'dash.title': 'مرحباً بك في سفرة لينك',
+        'dash.subtitle': 'نسهّل على المتبرعين توصيل فائض الطعام غير القابل للتلف، ونساعد الجمعيات الخيرية في الوصول للطلبات المناسبة وعمل مطابقة ذكية وشفافة.',
+        'dash.iDonate': 'أريد التبرع بطعام',
+        'dash.iDonateSub': 'سجّل تبرعك أو اختر جمعية',
+        'dash.weNeed': 'نحن جمعية نحتاج طعاماً',
+        'dash.weNeedSub': 'أضف طلب احتياج جديد',
+        'dash.donations': 'إجمالي التبرعات',
+        'dash.donationsSub': '{received} مستلم • {accepted} مقبول',
+        'dash.available': 'الكمية المتاحة',
+        'dash.availableSub': 'من التبرعات النشطة غير الملغاة',
+        'dash.pending': 'طلبات قيد الانتظار',
+        'dash.pendingSub': '{total} إجمالي • {fulfilled} مكتمل',
+        'dash.matches': 'المطابقات المقترحة',
+        'dash.matchesSub': '{proposed} مقترح • {allocated} كمية مخصصة',
+        'dash.matchCenter': 'مركز المطابقة السريعة',
+        'dash.matchCenterSub': 'تتم المطابقة تلقائياً بين التبرعات بحالة «تم الاستلام» والطلبات «الموافق عليها» المتوافقة في النوع والوحدة.',
+        'dash.readyDonations': 'تبرعات مستلمة جاهزة',
+        'dash.readyRequests': 'طلبات معتمدة جاهزة',
+        'dash.latest': 'آخر المطابقات المقترحة',
+        'dash.seeAll': 'عرض الكل',
+        'dash.goMatching': 'عرض التفاصيل',
+        'dash.noMatches': 'لا توجد مطابقات بعد. اضغط «تشغيل المطابقة» للبدء.',
+        'don.title': 'إدارة التبرعات',
+        'don.subtitle': 'تتبع تبرعات الطعام من لحظة التسجيل حتى الاستلام والتوصيل للجمعيات.',
+        'don.add': 'إضافة تبرع جديد',
+        'don.formAdd': 'إضافة تبرع جديد',
+        'don.formEdit': 'تعديل التبرع #{id}',
+        'don.searchPlaceholder': 'ابحث باسم المتبرع، نوع الطعام، الموقع، أو الجمعية...',
+        'don.donor': 'اسم المتبرع',
+        'don.target': 'التبرع إلى',
+        'don.targetAny': 'أي جمعية (مطابقة تلقائية)',
+        'don.category': 'نوع الطعام',
+        'don.categoryOther': 'اكتب نوع الطعام',
+        'don.quantity': 'الكمية',
+        'don.unit': 'الوحدة',
+        'don.expiry': 'تاريخ الانتهاء',
+        'don.location': 'الموقع',
+        'don.batch': 'رقم الدفعة (اختياري)',
+        'don.confirm': 'أؤكد أن الطعام في عبوته الأصلية المغلقة وأنه غير قابل للتلف.',
+        'don.save': 'حفظ التبرع',
+        'don.saveChanges': 'حفظ التعديلات',
+        'don.empty': 'لا توجد تبرعات مطابقة للبحث.',
+        'don.created': 'تم تسجيل التبرع #{id} بنجاح.',
+        'don.updated': 'تم تحديث التبرع #{id} بنجاح.',
+        'don.statusNow': 'تم تحديث حالة التبرع #{id} إلى: {status}',
+        'don.cancelled': 'تم إلغاء التبرع #{id}.',
+        'don.confirmCancel': 'هل أنت متأكد من إلغاء التبرع #{id}؟ لن يمكن استخدامه في المطابقة.',
+        'req.title': 'طلبات الجمعيات الخيرية',
+        'req.subtitle': 'تصفح احتياجات الجمعيات، اعتمد الطلبات، ورتّب الأولويات حسب درجة الاستعجال.',
+        'req.add': 'إضافة طلب جمعية',
+        'req.formAdd': 'إضافة طلب احتياج جديد',
+        'req.formEdit': 'تعديل الطلب #{id}',
+        'req.searchPlaceholder': 'ابحث باسم الجمعية، نوع الطعام، أو الموقع...',
+        'req.organization': 'الجمعية / المنظمة',
+        'req.orgOther': 'اكتب اسم الجمعية',
+        'req.category': 'نوع الطعام',
+        'req.categoryOther': 'اكتب نوع الطعام',
+        'req.quantity': 'الكمية المطلوبة',
+        'req.unit': 'الوحدة',
+        'req.urgency': 'درجة الاستعجال',
+        'req.neededBy': 'مطلوب قبل',
+        'req.location': 'الموقع',
+        'req.save': 'حفظ الطلب',
+        'req.saveChanges': 'حفظ التعديلات',
+        'req.empty': 'لا توجد طلبات مطابقة للبحث.',
+        'req.created': 'تم تسجيل الطلب #{id} بنجاح.',
+        'req.updated': 'تم تحديث الطلب #{id} بنجاح.',
+        'req.statusNow': 'تم تحديث حالة الطلب #{id} إلى: {status}',
+        'req.cancelled': 'تم إلغاء الطلب #{id}.',
+        'req.confirmCancel': 'هل أنت متأكد من إلغاء الطلب #{id}؟',
+        'mat.title': 'المطابقة الذكية بين التبرعات والطلبات',
+        'mat.hint': 'المطابقة تقترح أفضل الأزواج بناءً على تطابق الفئة والوحدة، وأقرب تاريخ انتهاء، وأعلى درجة استعجال.',
+        'mat.run': 'تشغيل المطابقة',
+        'mat.eligibleDonations': 'تبرعات جاهزة للمطابقة (تم الاستلام)',
+        'mat.eligibleRequests': 'طلبات جاهزة للمطابقة (موافق عليها)',
+        'mat.empty': 'لا توجد مطابقات حالياً. تأكد من وجود تبرع بحالة «تم الاستلام» وطلب بحالة «موافق عليه» بنفس الفئة والوحدة، ثم اضغط تشغيل المطابقة.',
+        'mat.done': 'تم اقتراح {n} مطابقة جديدة بنجاح.',
+        'mat.none': 'لم يتم العثور على أزواج مؤهلة للمطابقة حالياً.',
+        'mat.why': 'سبب المطابقة',
+        'common.allStatuses': 'كل الحالات',
+        'common.allUrgencies': 'كل درجات الاستعجال',
+        'common.other': 'أخرى...',
+        'common.edit': 'تعديل',
+        'common.cancel': 'إلغاء',
+        'common.confirm': 'تأكيد',
+        'common.confirmTitle': 'تأكيد الإجراء',
+        'common.available': 'المتاح',
+        'common.remaining': 'المتبقي',
+        'common.none': 'لا يوجد حالياً',
+        'footer': 'سفرة لينك - منصة نموذجية لربط التبرعات الغذائية بالجمعيات الخيرية.',
+        'urgency.1': '1 - منخفضة',
+        'urgency.2': '2 - عادية',
+        'urgency.3': '3 - متوسطة',
+        'urgency.4': '4 - عالية',
+        'urgency.5': '5 - حرجة',
+        'action.ACCEPTED': 'قبول التبرع',
+        'action.RECEIVED': 'تأكيد الاستلام',
+        'action.AGGREGATED': 'تعيين: تم التجميع',
+        'action.PACKED': 'تعيين: تمت التعبئة',
+        'action.HANDED_OVER': 'تعيين: تم التسليم',
+        'action.DELIVERED': 'تعيين: تم التوصيل',
+        'action.APPROVED': 'موافقة على الطلب',
+        'action.REJECTED': 'رفض',
+        'status.SUBMITTED': 'تم التقديم',
+        'status.UNDER_REVIEW': 'قيد المراجعة',
+        'status.ACCEPTED': 'مقبول',
+        'status.RECEIVED': 'تم الاستلام',
+        'status.AGGREGATED': 'تم التجميع',
+        'status.PACKED': 'تمت التعبئة',
+        'status.HANDED_OVER': 'تم التسليم',
+        'status.DELIVERED': 'تم التوصيل',
+        'status.REJECTED': 'مرفوض',
+        'status.CANCELLED': 'ملغى',
+        'status.PENDING': 'قيد الانتظار',
+        'status.APPROVED': 'موافق عليه',
+        'status.PARTIALLY_FULFILLED': 'مكتمل جزئياً',
+        'status.FULFILLED': 'مكتمل',
+        'status.PROPOSED': 'مقترح',
+        'status.COMPLETED': 'منجز',
+      },
+      en: {
+        'site.name': 'SofraLink',
+        'mode.api': 'Connected to C++ Server',
+        'mode.sim': 'Interactive Demo Mode',
+        'nav.dashboard': 'Dashboard',
+        'nav.donations': 'Donations',
+        'nav.requests': 'Charity Requests',
+        'nav.matching': 'Matching',
+        'hero.badge': 'Food Donation & Charity Matching Platform',
+        'dash.title': 'Welcome to SofraLink',
+        'dash.subtitle': 'Connect surplus non-perishable food donations with charity organizations through fast, transparent matching.',
+        'dash.iDonate': 'I Want to Donate',
+        'dash.iDonateSub': 'Register food or pick a charity',
+        'dash.weNeed': 'We Need Food',
+        'dash.weNeedSub': 'Submit a charity request',
+        'dash.donations': 'Total Donations',
+        'dash.donationsSub': '{received} received • {accepted} accepted',
+        'dash.available': 'Available Food',
+        'dash.availableSub': 'Across active non-cancelled donations',
+        'dash.pending': 'Pending Requests',
+        'dash.pendingSub': '{total} total • {fulfilled} fulfilled',
+        'dash.matches': 'Proposed Matches',
+        'dash.matchesSub': '{proposed} proposed • {allocated} qty allocated',
+        'dash.matchCenter': 'Quick Match Center',
+        'dash.matchCenterSub': 'Automatically pairs RECEIVED donations with APPROVED requests sharing the same category and unit.',
+        'dash.readyDonations': 'Received Donations',
+        'dash.readyRequests': 'Approved Requests',
+        'dash.latest': 'Latest Proposed Matches',
+        'dash.seeAll': 'See all',
+        'dash.goMatching': 'View details',
+        'dash.noMatches': 'No matches yet. Click Run Matching to generate proposals.',
+        'don.title': 'Donations Management',
+        'don.subtitle': 'Track food donations from submission to receipt and final charity delivery.',
+        'don.add': 'Add Donation',
+        'don.formAdd': 'Add New Donation',
+        'don.formEdit': 'Edit Donation #{id}',
+        'don.searchPlaceholder': 'Search donor, food category, location, or charity...',
+        'don.donor': 'Donor Name',
+        'don.target': 'Donate To',
+        'don.targetAny': 'Any organization (auto-match)',
+        'don.category': 'Food Category',
+        'don.categoryOther': 'Category name',
+        'don.quantity': 'Quantity',
+        'don.unit': 'Unit',
+        'don.expiry': 'Expiry Date',
+        'don.location': 'Location',
+        'don.batch': 'Batch Number (optional)',
+        'don.confirm': 'I confirm the food is sealed in its original packaging and is non-perishable.',
+        'don.save': 'Save Donation',
+        'don.saveChanges': 'Save Changes',
+        'don.empty': 'No donations match your filter.',
+        'don.created': 'Donation #{id} created.',
+        'don.updated': 'Donation #{id} updated.',
+        'don.statusNow': 'Donation #{id} is now {status}.',
+        'don.cancelled': 'Donation #{id} cancelled.',
+        'don.confirmCancel': 'Cancel donation #{id}? It will no longer be available for matching.',
+        'req.title': 'Charity Requests',
+        'req.subtitle': 'Browse organization needs, approve requests, and prioritize by urgency.',
+        'req.add': 'Add Request',
+        'req.formAdd': 'Add New Request',
+        'req.formEdit': 'Edit Request #{id}',
+        'req.searchPlaceholder': 'Search charity, food category, or location...',
+        'req.organization': 'Charity / Organization',
+        'req.orgOther': 'Organization name',
+        'req.category': 'Food Category',
+        'req.categoryOther': 'Category name',
+        'req.quantity': 'Requested Quantity',
+        'req.unit': 'Unit',
+        'req.urgency': 'Urgency Level',
+        'req.neededBy': 'Needed By',
+        'req.location': 'Location',
+        'req.save': 'Save Request',
+        'req.saveChanges': 'Save Changes',
+        'req.empty': 'No requests match your filter.',
+        'req.created': 'Request #{id} created.',
+        'req.updated': 'Request #{id} updated.',
+        'req.statusNow': 'Request #{id} is now {status}.',
+        'req.cancelled': 'Request #{id} cancelled.',
+        'req.confirmCancel': 'Cancel request #{id}?',
+        'mat.title': 'Smart Matching',
+        'mat.hint': 'Matching proposes optimal pairs based on category, unit, earliest expiry, and highest urgency.',
+        'mat.run': 'Run Matching',
+        'mat.eligibleDonations': 'Eligible Donations (Received)',
+        'mat.eligibleRequests': 'Eligible Requests (Approved)',
+        'mat.empty': 'No matches yet. Ensure at least one RECEIVED donation and one APPROVED request share a category & unit, then run matching.',
+        'mat.done': '{n} match(es) proposed.',
+        'mat.none': 'No eligible donation and request pair found.',
+        'mat.why': 'Match Reason',
+        'common.allStatuses': 'All statuses',
+        'common.allUrgencies': 'All urgencies',
+        'common.other': 'Other...',
+        'common.edit': 'Edit',
+        'common.cancel': 'Cancel',
+        'common.confirm': 'Confirm',
+        'common.confirmTitle': 'Confirm Action',
+        'common.available': 'Available',
+        'common.remaining': 'Remaining',
+        'common.none': 'None currently',
+        'footer': 'SofraLink - a prototype connecting food donations with charity organizations.',
+        'urgency.1': '1 - Low',
+        'urgency.2': '2 - Normal',
+        'urgency.3': '3 - Medium',
+        'urgency.4': '4 - High',
+        'urgency.5': '5 - Critical',
+        'action.ACCEPTED': 'Accept',
+        'action.RECEIVED': 'Confirm Received',
+        'action.AGGREGATED': 'Mark Aggregated',
+        'action.PACKED': 'Mark Packed',
+        'action.HANDED_OVER': 'Mark Handed Over',
+        'action.DELIVERED': 'Mark Delivered',
+        'action.APPROVED': 'Approve',
+        'action.REJECTED': 'Reject',
+        'status.SUBMITTED': 'Submitted',
+        'status.UNDER_REVIEW': 'Under Review',
+        'status.ACCEPTED': 'Accepted',
+        'status.RECEIVED': 'Received',
+        'status.AGGREGATED': 'Aggregated',
+        'status.PACKED': 'Packed',
+        'status.HANDED_OVER': 'Handed Over',
+        'status.DELIVERED': 'Delivered',
+        'status.REJECTED': 'Rejected',
+        'status.CANCELLED': 'Cancelled',
+        'status.PENDING': 'Pending',
+        'status.APPROVED': 'Approved',
+        'status.PARTIALLY_FULFILLED': 'Partially Fulfilled',
+        'status.FULFILLED': 'Fulfilled',
+        'status.PROPOSED': 'Proposed',
+        'status.COMPLETED': 'Completed',
+      }
+    };
+
+    /* =========================================================================
+       2. STATE & STORAGE (Supports C++ API on :8080 OR built-in Demo Simulator)
+       ========================================================================= */
+    const IS_SERVER_ORIGIN = window.location.protocol.startsWith('http') && window.location.port === '8080';
+    const STORAGE_DATA_KEY = 'sofralink.demo.v2';
+    const STORAGE_LANG_KEY = 'sofralink.lang';
+    const STORAGE_THEME_KEY = 'sofralink.theme';
+
+    const DEFAULT_DATA = {
+      nextDonationId: 1004,
+      nextRequestId: 2004,
+      nextMatchId: 3001,
+      donations: [
+        {
+          id: 1001, donorName: 'شركة النيل للأغذية', category: 'Rice', totalQuantity: 120, availableQuantity: 120,
+          unit: 'kg', expiryDate: '2027-06-30', location: 'مدينة نصر، القاهرة', productBatchNumber: 'SIM-RICE-001',
+          targetOrganization: '', isSealed: true, isNonPerishable: true, status: 'RECEIVED'
+        },
+        {
+          id: 1002, donorName: 'أحمد محمود', category: 'Cooking oil', totalQuantity: 45, availableQuantity: 45,
+          unit: 'l', expiryDate: '2027-03-15', location: 'العاشر من رمضان', productBatchNumber: 'OIL-2026-B',
+          targetOrganization: 'Sample Family Aid Association', isSealed: true, isNonPerishable: true, status: 'RECEIVED'
+        },
+        {
+          id: 1003, donorName: 'سوبر ماركت البركة', category: 'Canned legumes', totalQuantity: 80, availableQuantity: 80,
+          unit: 'can', expiryDate: '2027-09-01', location: 'المعادي، القاهرة', productBatchNumber: 'CAN-88',
+          targetOrganization: '', isSealed: true, isNonPerishable: true, status: 'SUBMITTED'
+        }
+      ],
+      requests: [
+        {
+          id: 2001, organizationName: 'Sample Relief Organization', category: 'Rice', requestedQuantity: 250,
+          remainingQuantity: 250, unit: 'kg', urgencyLevel: 5, location: 'القاهرة الجديدة', neededByDate: '2026-12-20', status: 'APPROVED'
+        },
+        {
+          id: 2002, organizationName: 'Sample Family Aid Association', category: 'Cooking oil', requestedQuantity: 40,
+          remainingQuantity: 40, unit: 'l', urgencyLevel: 4, location: 'العاشر من رمضان', neededByDate: '2026-12-25', status: 'APPROVED'
+        },
+        {
+          id: 2003, organizationName: 'Sample Hope Kitchen', category: 'Canned legumes', requestedQuantity: 100,
+          remainingQuantity: 100, unit: 'can', urgencyLevel: 3, location: 'الجيزة', neededByDate: '2027-01-05', status: 'PENDING'
+        }
+      ],
+      matches: []
+    };
+
+    let state = {
+      lang: 'ar',
+      theme: 'dark',
+      tab: 'dashboard',
+      donations: [],
+      requests: [],
+      matches: [],
+      editingDonId: null,
+      editingReqId: null,
+      confirmCallback: null,
+    };
+
+    function loadPrefs() {
+      try {
+        const l = localStorage.getItem(STORAGE_LANG_KEY);
+        if (l === 'ar' || l === 'en') state.lang = l;
+        const th = localStorage.getItem(STORAGE_THEME_KEY);
+        if (th === 'dark' || th === 'light') state.theme = th;
+      } catch (e) {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_LANG_KEY, state.lang);
+        localStorage.setItem(STORAGE_THEME_KEY, state.theme);
+      } catch (e) {}
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveLocalData(db) {
+      try { localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    let localDb = loadLocalData();
+
+    /* =========================================================================
+       3. TRANSLATION & LABEL HELPERS
+       ========================================================================= */
+    function t(key, params) {
+      let str = (DICT[state.lang] && DICT[state.lang][key]) || DICT.en[key] || key;
+      if (params) {
+        str = str.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? String(params[k]) : m));
+      }
+      return str;
+    }
+
+    function labelFrom(list, val) {
+      const item = list.find((x) => x.value.toLowerCase() === String(val || '').trim().toLowerCase());
+      if (!item) return String(val || '');
+      return state.lang === 'ar' ? item.ar : item.value;
+    }
+
+    const orgLabel = (v) => labelFrom(ORGANIZATIONS, v);
+    const catLabel = (v) => labelFrom(CATEGORIES, v);
+    const unitLabel = (v) => labelFrom(UNITS, v);
+
+    function applyThemeAndLang() {
+      const html = document.documentElement;
+      html.setAttribute('lang', state.lang);
+      html.setAttribute('dir', state.lang === 'ar' ? 'rtl' : 'ltr');
+      if (state.theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+
+      document.getElementById('lang-label').textContent = state.lang === 'ar' ? 'English' : 'العربية';
+      document.getElementById('mode-indicator').textContent = IS_SERVER_ORIGIN ? t('mode.api') : t('mode.sim');
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+      });
+      populateFilterSelects();
+      renderAll();
+    }
+
+    /* =========================================================================
+       4. API / LOCAL ENGINE LAYER
+       ========================================================================= */
+    async function apiCall(method, path, body) {
+      if (IS_SERVER_ORIGIN) {
+        const opts = { method, headers: {} };
+        if (method === 'POST' || method === 'PUT') {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(body || {});
+        }
+        const res = await fetch(path, opts);
+        const json = await res.json();
+        if (!res.ok || json.success === false) {
+          const msg = (json.errors && json.errors.join(' • ')) || json.message || 'Error';
+          throw new Error(msg);
+        }
+        return json.data;
+      }
+      return simulateApi(method, path, body);
+    }
+
+    function simulateApi(method, path, body) {
+      if (method === 'GET' && path === '/api/donations') return JSON.parse(JSON.stringify(localDb.donations));
+      if (method === 'GET' && path === '/api/requests') return JSON.parse(JSON.stringify(localDb.requests));
+      if (method === 'GET' && path === '/api/matches') return JSON.parse(JSON.stringify(localDb.matches));
+
+      if (method === 'POST' && path === '/api/donations') {
+        if (!body.donorName || !body.category || !body.totalQuantity || body.totalQuantity <= 0 || !body.expiryDate || !body.location) {
+          throw new Error(state.lang === 'ar' ? 'يرجى استكمال جميع الحقول المطلوبة.' : 'Please complete all required fields.');
+        }
+        if (!body.isSealed || !body.isNonPerishable) {
+          throw new Error(state.lang === 'ar' ? 'يجب تأكيد أن الطعام مغلف وغير قابل للتلف.' : 'Food must be confirmed sealed and non-perishable.');
+        }
+        const rec = {
+          id: localDb.nextDonationId++,
+          donorName: body.donorName,
+          category: body.category,
+          totalQuantity: Number(body.totalQuantity),
+          availableQuantity: Number(body.totalQuantity),
+          unit: body.unit || 'kg',
+          expiryDate: body.expiryDate,
+          location: body.location,
+          productBatchNumber: body.productBatchNumber || '',
+          targetOrganization: body.targetOrganization || '',
+          isSealed: true,
+          isNonPerishable: true,
+          status: 'SUBMITTED'
+        };
+        localDb.donations.push(rec);
+        saveLocalData(localDb);
+        return rec;
+      }
+
+      if (method === 'PUT' && path.startsWith('/api/donations/')) {
+        const id = Number(path.split('/').pop());
+        const d = localDb.donations.find((x) => x.id === id);
+        if (!d) throw new Error('Donation not found');
+        if (body.status) {
+          d.status = body.status;
+        } else {
+          Object.assign(d, {
+            donorName: body.donorName ?? d.donorName,
+            category: body.category ?? d.category,
+            totalQuantity: body.totalQuantity ? Number(body.totalQuantity) : d.totalQuantity,
+            availableQuantity: body.totalQuantity ? Number(body.totalQuantity) : d.availableQuantity,
+            unit: body.unit ?? d.unit,
+            expiryDate: body.expiryDate ?? d.expiryDate,
+            location: body.location ?? d.location,
+            productBatchNumber: body.productBatchNumber ?? d.productBatchNumber,
+            targetOrganization: body.targetOrganization ?? d.targetOrganization,
+          });
+        }
+        saveLocalData(localDb);
+        return d;
+      }
+
+      if (method === 'POST' && path.endsWith('/cancel') && path.startsWith('/api/donations/')) {
+        const id = Number(path.split('/')[3]);
+        const d = localDb.donations.find((x) => x.id === id);
+        if (d) { d.status = 'CANCELLED'; saveLocalData(localDb); }
+        return d;
+      }
+
+      if (method === 'POST' && path === '/api/requests') {
+        if (!body.organizationName || !body.category || !body.requestedQuantity || body.requestedQuantity <= 0 || !body.neededByDate || !body.location) {
+          throw new Error(state.lang === 'ar' ? 'يرجى استكمال جميع الحقول المطلوبة.' : 'Please complete all required fields.');
+        }
+        const rec = {
+          id: localDb.nextRequestId++,
+          organizationName: body.organizationName,
+          category: body.category,
+          requestedQuantity: Number(body.requestedQuantity),
+          remainingQuantity: Number(body.requestedQuantity),
+          unit: body.unit || 'kg',
+          urgencyLevel: Number(body.urgencyLevel || 3),
+          neededByDate: body.neededByDate,
+          location: body.location,
+          status: 'PENDING'
+        };
+        localDb.requests.push(rec);
+        saveLocalData(localDb);
+        return rec;
+      }
+
+      if (method === 'PUT' && path.startsWith('/api/requests/')) {
+        const id = Number(path.split('/').pop());
+        const r = localDb.requests.find((x) => x.id === id);
+        if (!r) throw new Error('Request not found');
+        if (body.status) {
+          r.status = body.status;
+        } else {
+          Object.assign(r, {
+            organizationName: body.organizationName ?? r.organizationName,
+            category: body.category ?? r.category,
+            requestedQuantity: body.requestedQuantity ? Number(body.requestedQuantity) : r.requestedQuantity,
+            remainingQuantity: body.requestedQuantity ? Number(body.requestedQuantity) : r.remainingQuantity,
+            unit: body.unit ?? r.unit,
+            urgencyLevel: body.urgencyLevel ? Number(body.urgencyLevel) : r.urgencyLevel,
+            neededByDate: body.neededByDate ?? r.neededByDate,
+            location: body.location ?? r.location,
+          });
+        }
+        saveLocalData(localDb);
+        return r;
+      }
+
+      if (method === 'POST' && path.endsWith('/cancel') && path.startsWith('/api/requests/')) {
+        const id = Number(path.split('/')[3]);
+        const r = localDb.requests.find((x) => x.id === id);
+        if (r) { r.status = 'CANCELLED'; saveLocalData(localDb); }
+        return r;
+      }
+
+      if (method === 'POST' && path === '/api/matches/run') {
+        const eligibleDons = localDb.donations
+          .filter((d) => d.status === 'RECEIVED' && d.availableQuantity > 0)
+          .map((d) => ({ ...d, rem: d.availableQuantity }))
+          .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+
+        const eligibleReqs = localDb.requests
+          .filter((r) => (r.status === 'APPROVED' || r.status === 'PARTIALLY_FULFILLED') && r.remainingQuantity > 0)
+          .map((r) => ({ ...r, rem: r.remainingQuantity }))
+          .sort((a, b) => b.urgencyLevel - a.urgencyLevel || a.neededByDate.localeCompare(b.neededByDate));
+
+        const newMatches = [];
+        for (const r of eligibleReqs) {
+          for (const d of eligibleDons) {
+            if (r.rem <= 0) break;
+            if (d.rem <= 0) continue;
+            if (d.category.toLowerCase() !== r.category.toLowerCase()) continue;
+            if (d.unit.toLowerCase() !== r.unit.toLowerCase()) continue;
+            if (d.targetOrganization && d.targetOrganization.toLowerCase() !== r.organizationName.toLowerCase()) continue;
+
+            const qty = Math.min(d.rem, r.rem);
+            d.rem -= qty;
+            r.rem -= qty;
+            const targetNote = d.targetOrganization ? ' The donor chose this organization.' : '';
+            newMatches.push({
+              matchId: localDb.nextMatchId++,
+              donationId: d.id,
+              requestId: r.id,
+              allocatedQuantity: qty,
+              status: 'PROPOSED',
+              explanation: `Proposed ${qty} ${d.unit} of ${d.category} from donation #${d.id} (expires ${d.expiryDate}) to request #${r.id} (urgency ${r.urgencyLevel}, needed by ${r.neededByDate}).${targetNote}`
+            });
+          }
+        }
+        localDb.matches = localDb.matches.filter((m) => m.status !== 'PROPOSED').concat(newMatches);
+        saveLocalData(localDb);
+        return newMatches;
+      }
+      return null;
+    }
+
+    async function refreshData() {
+      const [donations, requests, matches] = await Promise.all([
+        apiCall('GET', '/api/donations'),
+        apiCall('GET', '/api/requests'),
+        apiCall('GET', '/api/matches'),
+      ]);
+      state.donations = donations || [];
+      state.requests = requests || [];
+      state.matches = matches || [];
+      renderAll();
+    }
+
+    /* =========================================================================
+       5. UI HELPERS (Toast, Status Badges, Confirm Modal)
+       ========================================================================= */
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const box = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white border-rose-500'
+        : 'bg-emerald-600 text-white border-emerald-500';
+      box.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center justify-between gap-3 fade-in ${colors}`;
+      box.textContent = msg;
+      container.appendChild(box);
+      setTimeout(() => { box.remove(); }, 3500);
+    }
+
+    function statusBadgeHtml(status) {
+      const s = String(status || '').toUpperCase();
+      let cls = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+      if (['RECEIVED', 'ACCEPTED', 'APPROVED', 'COMPLETED', 'FULFILLED', 'DELIVERED'].includes(s)) {
+        cls = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
+      } else if (['SUBMITTED', 'PENDING', 'PROPOSED', 'UNDER_REVIEW', 'AGGREGATED', 'PACKED', 'HANDED_OVER', 'PARTIALLY_FULFILLED'].includes(s)) {
+        cls = 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60';
+      } else if (['REJECTED', 'CANCELLED'].includes(s)) {
+        cls = 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60';
+      }
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${cls}">${t('status.' + s)}</span>`;
+    }
+
+    function openConfirm(text, onConfirm) {
+      document.getElementById('confirm-title').textContent = t('common.confirmTitle');
+      document.getElementById('confirm-text').textContent = text;
+      state.confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.confirmCallback = null;
+    }
+
+    function formatExplanation(text) {
+      if (state.lang !== 'ar') return text;
+      const m = String(text).match(/^Proposed (\d+) (\S+) of (.+?) from donation #(\d+) \(expires ([\d-]+)\) to request #(\d+) \(urgency (\d)(?:, needed by ([\d-]*))?\)\./);
+      if (!m) return text;
+      let out = `اقتراح ${m[1]} ${unitLabel(m[2])} من «${catLabel(m[3])}» من التبرع #${m[4]} (ينتهي ${m[5]}) إلى الطلب #${m[6]} (استعجال ${m[7]}${m[8] ? '، مطلوب قبل ' + m[8] : ''}).`;
+      if (/The donor chose this organization\./.test(text)) out += ' المتبرع خصص هذه الجمعية.';
+      return out;
+    }
+
+    /* =========================================================================
+       6. RENDERING VIEWS
+       ========================================================================= */
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.view-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== 'view-' + tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.className = btn.className
+          .replace(/bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm/g, '')
+          .replace(/text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white/g, '');
+        if (active) {
+          btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-emerald-700', 'dark:text-emerald-400', 'shadow-sm');
+        } else {
+          btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:text-slate-900', 'dark:hover:text-white');
+        }
+      });
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderAll() {
+      document.getElementById('badge-donations').textContent = state.donations.length;
+      document.getElementById('badge-requests').textContent = state.requests.length;
+      document.getElementById('badge-matches').textContent = state.matches.length;
+
+      renderDashboard();
+      renderDonations();
+      renderRequests();
+      renderMatching();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const receivedD = state.donations.filter((d) => d.status === 'RECEIVED').length;
+      const acceptedD = state.donations.filter((d) => d.status === 'ACCEPTED').length;
+      const availQty = state.donations
+        .filter((d) => !['REJECTED', 'CANCELLED'].includes(d.status))
+        .reduce((sum, d) => sum + Number(d.availableQuantity || 0), 0);
+      const pendingR = state.requests.filter((r) => r.status === 'PENDING').length;
+      const fulfilledR = state.requests.filter((r) => r.status === 'FULFILLED').length;
+      const proposedM = state.matches.filter((m) => m.status === 'PROPOSED').length;
+      const allocatedQty = state.matches.reduce((sum, m) => sum + Number(m.allocatedQuantity || 0), 0);
+
+      const kpis = [
+        { title: t('dash.donations'), val: state.donations.length, sub: t('dash.donationsSub', { received: receivedD, accepted: acceptedD }), icon: 'package', color: 'emerald' },
+        { title: t('dash.available'), val: availQty, sub: t('dash.availableSub'), icon: 'boxes', color: 'teal' },
+        { title: t('dash.pending'), val: pendingR, sub: t('dash.pendingSub', { total: state.requests.length, fulfilled: fulfilledR }), icon: 'clock', color: 'amber' },
+        { title: t('dash.matches'), val: state.matches.length, sub: t('dash.matchesSub', { proposed: proposedM, allocated: allocatedQty }), icon: 'sparkles', color: 'sky' },
+      ];
+
+      document.getElementById('kpi-grid').innerHTML = kpis.map((k) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">${k.title}</div>
+            <div class="text-3xl font-bold mt-1 tabular-nums text-slate-900 dark:text-white">${k.val}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">${k.sub}</div>
+          </div>
+          <span class="w-10 h-10 rounded-xl bg-${k.color}-100 dark:bg-${k.color}-950/60 text-${k.color}-600 dark:text-${k.color}-400 flex items-center justify-center shrink-0">
+            <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+          </span>
+        </div>
+      `).join('');
+
+      const readyD = state.donations.filter((d) => d.status === 'RECEIVED' && d.availableQuantity > 0).length;
+      const readyR = state.requests.filter((r) => ['APPROVED', 'PARTIALLY_FULFILLED'].includes(r.status) && r.remainingQuantity > 0).length;
+      document.getElementById('readiness-stats').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">${t('dash.readyDonations')}</div>
+          <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">${readyD}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
+          <div class="text-xs text-slate-500 dark:text-slate-400">${t('dash.readyRequests')}</div>
+          <div class="text-xl font-bold text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">${readyR}</div>
+        </div>
+      `;
+
+      const recentEl = document.getElementById('dash-recent-matches');
+      if (!state.matches.length) {
+        recentEl.innerHTML = `<div class="py-8 text-center text-sm text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">${t('dash.noMatches')}</div>`;
+      } else {
+        const latest = state.matches.slice(-4).reverse();
+        recentEl.innerHTML = `<div class="space-y-2.5">` + latest.map((m) => {
+          const d = state.donations.find((x) => x.id === m.donationId);
+          const r = state.requests.find((x) => x.id === m.requestId);
+          return `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">
+                  #${m.matchId} • ${d ? catLabel(d.category) : ''} (${m.allocatedQuantity} ${d ? unitLabel(d.unit) : ''})
+                </div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  ${d ? d.donorName : '#' + m.donationId} ← ${r ? orgLabel(r.organizationName) : '#' + m.requestId}
+                </div>
+              </div>
+              ${statusBadgeHtml(m.status)}
+            </div>
+          `;
+        }).join('') + `</div>`;
+      }
+    }
+
+    const NEXT_DON_STATUS = { SUBMITTED: 'ACCEPTED', UNDER_REVIEW: 'ACCEPTED', ACCEPTED: 'RECEIVED', RECEIVED: 'AGGREGATED', AGGREGATED: 'PACKED', PACKED: 'HANDED_OVER', HANDED_OVER: 'DELIVERED' };
+
+    function renderDonations() {
+      const q = (document.getElementById('don-search').value || '').trim().toLowerCase();
+      const sf = document.getElementById('don-status-filter').value;
+      const list = state.donations.filter((d) => {
+        if (sf && d.status !== sf) return false;
+        if (!q) return true;
+        return [d.donorName, d.category, catLabel(d.category), d.location, d.targetOrganization, orgLabel(d.targetOrganization), d.productBatchNumber]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+
+      const container = document.getElementById('donations-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="md:col-span-2 xl:col-span-3 py-12 text-center text-sm text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">${t('don.empty')}</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((d) => {
+        const pct = d.totalQuantity > 0 ? Math.round((d.availableQuantity / d.totalQuantity) * 100) : 0;
+        const finished = ['REJECTED', 'CANCELLED', 'DELIVERED'].includes(d.status);
+        const nextSt = NEXT_DON_STATUS[d.status];
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-emerald-500/40 transition-colors">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-mono text-slate-400">#${d.id}</span>
+                  <h3 class="font-bold text-base text-slate-900 dark:text-white">${catLabel(d.category)}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${d.donorName}</p>
+                </div>
+                ${statusBadgeHtml(d.status)}
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium">
+                  <span class="text-slate-500 dark:text-slate-400">${t('common.available')}</span>
+                  <span class="tabular-nums font-bold">${d.availableQuantity} / ${d.totalQuantity} ${unitLabel(d.unit)}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 pt-1">
+                <div class="flex items-center gap-1.5 truncate"><i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i><span class="truncate">${d.location}</span></div>
+                <div class="flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i><span class="tabular-nums">${d.expiryDate}</span></div>
+                <div class="col-span-2 flex items-center gap-1.5 truncate"><i data-lucide="building-2" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i><span class="truncate">${d.targetOrganization ? orgLabel(d.targetOrganization) : t('don.targetAny')}</span></div>
+              </div>
+            </div>
+
+            ${!finished ? `
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+              ${nextSt ? `<button type="button" data-don-step="${d.id}" data-next="${nextSt}" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">${t('action.' + nextSt)}</button>` : ''}
+              <button type="button" data-don-edit="${d.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">${t('common.edit')}</button>
+              <button type="button" data-don-cancel="${d.id}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium">${t('common.cancel')}</button>
+            </div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderRequests() {
+      const q = (document.getElementById('req-search').value || '').trim().toLowerCase();
+      const sf = document.getElementById('req-status-filter').value;
+      const uf = document.getElementById('req-urgency-filter').value;
+      const list = state.requests.filter((r) => {
+        if (sf && r.status !== sf) return false;
+        if (uf && String(r.urgencyLevel) !== uf) return false;
+        if (!q) return true;
+        return [r.organizationName, orgLabel(r.organizationName), r.category, catLabel(r.category), r.location]
+          .some((v) => String(v || '').toLowerCase().includes(q));
+      });
+
+      const container = document.getElementById('requests-list');
+      if (!list.length) {
+        container.innerHTML = `<div class="md:col-span-2 xl:col-span-3 py-12 text-center text-sm text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">${t('req.empty')}</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((r) => {
+        const pct = r.requestedQuantity > 0 ? Math.round((r.remainingQuantity / r.requestedQuantity) * 100) : 0;
+        const finished = ['FULFILLED', 'REJECTED', 'CANCELLED'].includes(r.status);
+        const urgColor = r.urgencyLevel >= 4 ? 'text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60' : 'text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60';
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-amber-500/40 transition-colors">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-xs font-mono text-slate-400">#${r.id}</span>
+                  <h3 class="font-bold text-base text-slate-900 dark:text-white">${orgLabel(r.organizationName)}</h3>
+                  <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400">${catLabel(r.category)}</p>
+                </div>
+                ${statusBadgeHtml(r.status)}
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium">
+                  <span class="text-slate-500 dark:text-slate-400">${t('common.remaining')}</span>
+                  <span class="tabular-nums font-bold">${r.remainingQuantity} / ${r.requestedQuantity} ${unitLabel(r.unit)}</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                <span class="px-2 py-0.5 rounded-md font-semibold ${urgColor}">${t('urgency.' + r.urgencyLevel)}</span>
+                <span class="text-slate-500 dark:text-slate-400 tabular-nums">${r.neededByDate}</span>
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i><span class="truncate">${r.location}</span>
+              </div>
+            </div>
+
+            ${!finished ? `
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+              ${r.status === 'PENDING' ? `
+                <button type="button" data-req-approve="${r.id}" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">${t('action.APPROVED')}</button>
+                <button type="button" data-req-reject="${r.id}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-medium">${t('action.REJECTED')}</button>
+              ` : ''}
+              <button type="button" data-req-edit="${r.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium">${t('common.edit')}</button>
+              <button type="button" data-req-cancel="${r.id}" class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-medium">${t('common.cancel')}</button>
+            </div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderMatching() {
+      const eligDons = state.donations.filter((d) => d.status === 'RECEIVED' && d.availableQuantity > 0);
+      const eligReqs = state.requests.filter((r) => ['APPROVED', 'PARTIALLY_FULFILLED'].includes(r.status) && r.remainingQuantity > 0);
+
+      document.getElementById('eligible-don-count').textContent = eligDons.length;
+      document.getElementById('eligible-req-count').textContent = eligReqs.length;
+
+      document.getElementById('eligible-don-list').innerHTML = eligDons.length
+        ? eligDons.map((d) => `<div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"><span>#${d.id} ${catLabel(d.category)} (${d.donorName})</span><span class="font-semibold tabular-nums">${d.availableQuantity} ${unitLabel(d.unit)}</span></div>`).join('')
+        : `<p class="italic text-slate-400">${t('common.none')}</p>`;
+
+      document.getElementById('eligible-req-list').innerHTML = eligReqs.length
+        ? eligReqs.map((r) => `<div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-800 last:border-0"><span>#${r.id} ${catLabel(r.category)} (${orgLabel(r.organizationName)})</span><span class="font-semibold tabular-nums">${r.remainingQuantity} ${unitLabel(r.unit)}</span></div>`).join('')
+        : `<p class="italic text-slate-400">${t('common.none')}</p>`;
+
+      const container = document.getElementById('matches-list');
+      if (!state.matches.length) {
+        container.innerHTML = `<div class="py-12 text-center text-sm text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">${t('mat.empty')}</div>`;
+        return;
+      }
+
+      container.innerHTML = state.matches.map((m) => {
+        const d = state.donations.find((x) => x.id === m.donationId);
+        const r = state.requests.find((x) => x.id === m.requestId);
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-xs tabular-nums">#${m.matchId}</span>
+                <span class="font-bold text-base">${m.allocatedQuantity} ${d ? unitLabel(d.unit) : ''} — ${d ? catLabel(d.category) : ''}</span>
+              </div>
+              ${statusBadgeHtml(m.status)}
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                <div class="text-slate-400 mb-0.5">${t('don.donor')} (#${m.donationId})</div>
+                <div class="font-semibold text-sm">${d ? d.donorName : '#' + m.donationId}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                <div class="text-slate-400 mb-0.5">${t('req.organization')} (#${m.requestId})</div>
+                <div class="font-semibold text-sm">${r ? orgLabel(r.organizationName) : '#' + m.requestId}</div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/50 text-xs text-sky-900 dark:text-sky-200 leading-relaxed">
+              <strong class="font-semibold">${t('mat.why')}:</strong> ${formatExplanation(m.explanation)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       7. FORMS & MODALS
+       ========================================================================= */
+    function populateFilterSelects() {
+      const donStatus = document.getElementById('don-status-filter');
+      const prevD = donStatus.value;
+      donStatus.innerHTML = `<option value="">${t('common.allStatuses')}</option>` +
+        ['SUBMITTED', 'ACCEPTED', 'RECEIVED', 'AGGREGATED', 'PACKED', 'HANDED_OVER', 'DELIVERED', 'REJECTED', 'CANCELLED']
+          .map((s) => `<option value="${s}">${t('status.' + s)}</option>`).join('');
+      donStatus.value = prevD;
+
+      const reqStatus = document.getElementById('req-status-filter');
+      const prevR = reqStatus.value;
+      reqStatus.innerHTML = `<option value="">${t('common.allStatuses')}</option>` +
+        ['PENDING', 'APPROVED', 'PARTIALLY_FULFILLED', 'FULFILLED', 'REJECTED', 'CANCELLED']
+          .map((s) => `<option value="${s}">${t('status.' + s)}</option>`).join('');
+      reqStatus.value = prevR;
+
+      const reqUrg = document.getElementById('req-urgency-filter');
+      const prevU = reqUrg.value;
+      reqUrg.innerHTML = `<option value="">${t('common.allUrgencies')}</option>` +
+        [5, 4, 3, 2, 1].map((u) => `<option value="${u}">${t('urgency.' + u)}</option>`).join('');
+      reqUrg.value = prevU;
+    }
+
+    function fillDonationFormSelects() {
+      document.getElementById('don-target').innerHTML = `<option value="">${t('don.targetAny')}</option>` +
+        ORGANIZATIONS.map((o) => `<option value="${o.value}">${orgLabel(o.value)}</option>`).join('');
+      document.getElementById('don-category').innerHTML = CATEGORIES.map((c) => `<option value="${c.value}">${catLabel(c.value)}</option>`).join('') +
+        `<option value="__other__">${t('common.other')}</option>`;
+      document.getElementById('don-unit').innerHTML = UNITS.map((u) => `<option value="${u.value}">${unitLabel(u.value)}</option>`).join('');
+    }
+
+    function fillRequestFormSelects() {
+      document.getElementById('req-org').innerHTML = ORGANIZATIONS.map((o) => `<option value="${o.value}">${orgLabel(o.value)}</option>`).join('') +
+        `<option value="__other__">${t('common.other')}</option>`;
+      document.getElementById('req-category').innerHTML = CATEGORIES.map((c) => `<option value="${c.value}">${catLabel(c.value)}</option>`).join('') +
+        `<option value="__other__">${t('common.other')}</option>`;
+      document.getElementById('req-unit').innerHTML = UNITS.map((u) => `<option value="${u.value}">${unitLabel(u.value)}</option>`).join('');
+      document.getElementById('req-urgency').innerHTML = [1, 2, 3, 4, 5].map((n) => `<option value="${n}">${t('urgency.' + n)}</option>`).join('');
+    }
+
+    function openDonationModal(don) {
+      state.editingDonId = don ? don.id : null;
+      fillDonationFormSelects();
+      document.getElementById('donation-form').reset();
+      document.getElementById('don-form-error').classList.add('hidden');
+      document.getElementById('don-modal-title').textContent = don ? t('don.formEdit', { id: don.id }) : t('don.formAdd');
+      document.getElementById('save-don-btn').textContent = don ? t('don.saveChanges') : t('don.save');
+
+      if (don) {
+        document.getElementById('don-donor').value = don.donorName;
+        document.getElementById('don-target').value = don.targetOrganization || '';
+        const knownCat = CATEGORIES.some((c) => c.value === don.category);
+        document.getElementById('don-category').value = knownCat ? don.category : '__other__';
+        document.getElementById('don-category-other').classList.toggle('hidden', knownCat);
+        if (!knownCat) document.getElementById('don-category-other').value = don.category;
+        document.getElementById('don-qty').value = don.totalQuantity;
+        document.getElementById('don-unit').value = don.unit;
+        document.getElementById('don-expiry').value = don.expiryDate;
+        document.getElementById('don-location').value = don.location;
+        document.getElementById('don-batch').value = don.productBatchNumber || '';
+        document.getElementById('don-confirm').checked = Boolean(don.isSealed && don.isNonPerishable);
+      } else {
+        document.getElementById('don-category-other').classList.add('hidden');
+        document.getElementById('don-expiry').value = '2027-06-30';
+      }
+      const m = document.getElementById('donation-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDonationModal() {
+      const m = document.getElementById('donation-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openRequestModal(req) {
+      state.editingReqId = req ? req.id : null;
+      fillRequestFormSelects();
+      document.getElementById('request-form').reset();
+      document.getElementById('req-form-error').classList.add('hidden');
+      document.getElementById('req-modal-title').textContent = req ? t('req.formEdit', { id: req.id }) : t('req.formAdd');
+      document.getElementById('save-req-btn').textContent = req ? t('req.saveChanges') : t('req.save');
+      document.getElementById('req-urgency').value = '3';
+
+      if (req) {
+        const knownOrg = ORGANIZATIONS.some((o) => o.value === req.organizationName);
+        document.getElementById('req-org').value = knownOrg ? req.organizationName : '__other__';
+        document.getElementById('req-org-other').classList.toggle('hidden', knownOrg);
+        if (!knownOrg) document.getElementById('req-org-other').value = req.organizationName;
+
+        const knownCat = CATEGORIES.some((c) => c.value === req.category);
+        document.getElementById('req-category').value = knownCat ? req.category : '__other__';
+        document.getElementById('req-category-other').classList.toggle('hidden', knownCat);
+        if (!knownCat) document.getElementById('req-category-other').value = req.category;
+
+        document.getElementById('req-qty').value = req.requestedQuantity;
+        document.getElementById('req-unit').value = req.unit;
+        document.getElementById('req-urgency').value = String(req.urgencyLevel);
+        document.getElementById('req-needed-by').value = req.neededByDate;
+        document.getElementById('req-location').value = req.location;
+      } else {
+        document.getElementById('req-org-other').classList.add('hidden');
+        document.getElementById('req-category-other').classList.add('hidden');
+        document.getElementById('req-needed-by').value = '2026-12-30';
+      }
+      const m = document.getElementById('request-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeRequestModal() {
+      const m = document.getElementById('request-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    async function runMatchingFlow() {
+      try {
+        const created = await apiCall('POST', '/api/matches/run', {});
+        await refreshData();
+        showToast(created.length ? t('mat.done', { n: created.length }) : t('mat.none'), created.length ? 'success' : 'error');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    /* =========================================================================
+       8. EVENT LISTENERS
+       ========================================================================= */
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('brand-btn').addEventListener('click', () => switchTab('dashboard'));
+    document.getElementById('quick-donate-btn').addEventListener('click', () => { switchTab('donations'); openDonationModal(null); });
+    document.getElementById('quick-request-btn').addEventListener('click', () => { switchTab('requests'); openRequestModal(null); });
+    document.getElementById('dash-goto-match-btn').addEventListener('click', () => switchTab('matching'));
+    document.getElementById('dash-see-all-matches').addEventListener('click', () => switchTab('matching'));
+    document.getElementById('dash-run-match-btn').addEventListener('click', runMatchingFlow);
+    document.getElementById('run-matching-btn').addEventListener('click', runMatchingFlow);
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      state.lang = state.lang === 'ar' ? 'en' : 'ar';
+      savePrefs();
+      applyThemeAndLang();
+    });
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      savePrefs();
+      applyThemeAndLang();
+    });
+
+    // Filters
+    document.getElementById('don-search').addEventListener('input', renderDonations);
+    document.getElementById('don-status-filter').addEventListener('change', renderDonations);
+    document.getElementById('req-search').addEventListener('input', renderRequests);
+    document.getElementById('req-status-filter').addEventListener('change', renderRequests);
+    document.getElementById('req-urgency-filter').addEventListener('change', renderRequests);
+
+    // Modals open/close
+    document.getElementById('open-donation-modal').addEventListener('click', () => openDonationModal(null));
+    document.getElementById('close-don-modal').addEventListener('click', closeDonationModal);
+    document.getElementById('cancel-don-modal').addEventListener('click', closeDonationModal);
+    document.getElementById('open-request-modal').addEventListener('click', () => openRequestModal(null));
+    document.getElementById('close-req-modal').addEventListener('click', closeRequestModal);
+    document.getElementById('cancel-req-modal').addEventListener('click', closeRequestModal);
+
+    // Other toggles in forms
+    document.getElementById('don-category').addEventListener('change', (e) => {
+      document.getElementById('don-category-other').classList.toggle('hidden', e.target.value !== '__other__');
+      const cat = CATEGORIES.find((c) => c.value === e.target.value);
+      if (cat) document.getElementById('don-unit').value = cat.unit;
+    });
+    document.getElementById('req-org').addEventListener('change', (e) => {
+      document.getElementById('req-org-other').classList.toggle('hidden', e.target.value !== '__other__');
+    });
+    document.getElementById('req-category').addEventListener('change', (e) => {
+      document.getElementById('req-category-other').classList.toggle('hidden', e.target.value !== '__other__');
+      const cat = CATEGORIES.find((c) => c.value === e.target.value);
+      if (cat) document.getElementById('req-unit').value = cat.unit;
+    });
+
+    // Form submits
+    document.getElementById('donation-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('don-form-error');
+      errBox.classList.add('hidden');
+      const catSel = document.getElementById('don-category').value;
+      const payload = {
+        donorName: document.getElementById('don-donor').value.trim(),
+        targetOrganization: document.getElementById('don-target').value,
+        category: catSel === '__other__' ? document.getElementById('don-category-other').value.trim() : catSel,
+        totalQuantity: Number(document.getElementById('don-qty').value),
+        unit: document.getElementById('don-unit').value,
+        expiryDate: document.getElementById('don-expiry').value,
+        location: document.getElementById('don-location').value.trim(),
+        productBatchNumber: document.getElementById('don-batch').value.trim(),
+        isSealed: document.getElementById('don-confirm').checked,
+        isNonPerishable: document.getElementById('don-confirm').checked,
+      };
+      try {
+        const isNew = state.editingDonId === null;
+        const saved = isNew
+          ? await apiCall('POST', '/api/donations', payload)
+          : await apiCall('PUT', '/api/donations/' + state.editingDonId, payload);
+        closeDonationModal();
+        await refreshData();
+        showToast(t(isNew ? 'don.created' : 'don.updated', { id: saved.id }));
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('req-form-error');
+      errBox.classList.add('hidden');
+      const orgSel = document.getElementById('req-org').value;
+      const catSel = document.getElementById('req-category').value;
+      const payload = {
+        organizationName: orgSel === '__other__' ? document.getElementById('req-org-other').value.trim() : orgSel,
+        category: catSel === '__other__' ? document.getElementById('req-category-other').value.trim() : catSel,
+        requestedQuantity: Number(document.getElementById('req-qty').value),
+        unit: document.getElementById('req-unit').value,
+        urgencyLevel: Number(document.getElementById('req-urgency').value),
+        neededByDate: document.getElementById('req-needed-by').value,
+        location: document.getElementById('req-location').value.trim(),
+      };
+      try {
+        const isNew = state.editingReqId === null;
+        const saved = isNew
+          ? await apiCall('POST', '/api/requests', payload)
+          : await apiCall('PUT', '/api/requests/' + state.editingReqId, payload);
+        closeRequestModal();
+        await refreshData();
+        showToast(t(isNew ? 'req.created' : 'req.updated', { id: saved.id }));
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    // Delegated card actions
+    document.getElementById('donations-list').addEventListener('click', async (e) => {
+      const stepBtn = e.target.closest('[data-don-step]');
+      if (stepBtn) {
+        const id = Number(stepBtn.dataset.donStep);
+        const next = stepBtn.dataset.next;
+        const d = await apiCall('PUT', '/api/donations/' + id, { status: next });
+        await refreshData();
+        showToast(t('don.statusNow', { id: d.id, status: t('status.' + d.status) }));
+        return;
+      }
+      const editBtn = e.target.closest('[data-don-edit]');
+      if (editBtn) {
+        const d = state.donations.find((x) => x.id === Number(editBtn.dataset.donEdit));
+        if (d) openDonationModal(d);
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-don-cancel]');
+      if (cancelBtn) {
+        const id = Number(cancelBtn.dataset.donCancel);
+        openConfirm(t('don.confirmCancel', { id }), async () => {
+          await apiCall('POST', '/api/donations/' + id + '/cancel', {});
+          await refreshData();
+          showToast(t('don.cancelled', { id }));
+        });
+      }
+    });
+
+    document.getElementById('requests-list').addEventListener('click', async (e) => {
+      const appBtn = e.target.closest('[data-req-approve]');
+      if (appBtn) {
+        const id = Number(appBtn.dataset.reqApprove);
+        const r = await apiCall('PUT', '/api/requests/' + id, { status: 'APPROVED' });
+        await refreshData();
+        showToast(t('req.statusNow', { id: r.id, status: t('status.' + r.status) }));
+        return;
+      }
+      const rejBtn = e.target.closest('[data-req-reject]');
+      if (rejBtn) {
+        const id = Number(rejBtn.dataset.reqReject);
+        const r = await apiCall('PUT', '/api/requests/' + id, { status: 'REJECTED' });
+        await refreshData();
+        showToast(t('req.statusNow', { id: r.id, status: t('status.' + r.status) }));
+        return;
+      }
+      const editBtn = e.target.closest('[data-req-edit]');
+      if (editBtn) {
+        const r = state.requests.find((x) => x.id === Number(editBtn.dataset.reqEdit));
+        if (r) openRequestModal(r);
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-req-cancel]');
+      if (cancelBtn) {
+        const id = Number(cancelBtn.dataset.reqCancel);
+        openConfirm(t('req.confirmCancel', { id }), async () => {
+          await apiCall('POST', '/api/requests/' + id + '/cancel', {});
+          await refreshData();
+          showToast(t('req.cancelled', { id }));
+        });
+      }
+    });
+
+    // Confirm modal actions
+    document.getElementById('confirm-no').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-yes').addEventListener('click', async () => {
+      const cb = state.confirmCallback;
+      closeConfirm();
+      if (cb) await cb();
+    });
+
+    // Boot
+    loadPrefs();
+    applyThemeAndLang();
+    switchTab('dashboard');
+    refreshData();
+  })();
+  </script>
 </body>
 </html>
