@@ -65,6 +65,10 @@ set(SOFRALINK_CORE_CANDIDATES
     src/config/Config.cpp
     src/db/Database.cpp
     src/db/MigrationRunner.cpp
+    src/security/CommonPasswords.cpp
+    src/security/PasswordHasher.cpp
+    src/security/Phone.cpp
+    src/security/Tokens.cpp
     src/services/Validation.cpp
     src/services/SearchService.cpp
     src/services/DonationManager.cpp
@@ -136,6 +140,7 @@ set(SOFRALINK_UNIT_TESTS
     json_storage_tests
     report_service_tests
     migration_tests
+    security_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")

@@ -7,9 +7,8 @@
 #include <sstream>
 #include <stdexcept>
 
-#include <sodium.h>
-
 #include "sofralink/db/Sql.hpp"
+#include "sofralink/security/Tokens.hpp"
 
 namespace sofralink {
 namespace {
@@ -20,14 +19,6 @@ bool isMigrationName(const std::string& name) {
         if (!std::isdigit(static_cast<unsigned char>(name[i]))) return false;
     }
     return true;
-}
-
-std::string sha256Hex(const std::string& data) {
-    unsigned char digest[crypto_hash_sha256_BYTES];
-    crypto_hash_sha256(digest, reinterpret_cast<const unsigned char*>(data.data()), data.size());
-    char hex[sizeof digest * 2 + 1];
-    sodium_bin2hex(hex, sizeof hex, digest, sizeof digest);
-    return hex;
 }
 
 // version (file name without .sql) -> file content, sorted by name.
