@@ -1,8 +1,8 @@
 # SofraLink — Product Specification
 
 Status: **Draft v0.1** (2026-12-18) · Owner: Kerolos Mansour
-Source of requirements: `CLAUDE.md`. This document supersedes `docs/project-charter.md`, `docs/project-scope.md`,
-`docs/shared-interface-contract.md` and `docs/accepted-food-rules.md` (old academic prototype scope).
+Source of requirements: `CLAUDE.md`. This document supersedes `docs/legacy/project-charter.md`, `docs/legacy/project-scope.md`,
+`docs/legacy/shared-interface-contract.md` and `docs/legacy/accepted-food-rules.md` (old academic prototype scope).
 Endpoint-level details live in `docs/api-contract.md` and are updated phase by phase.
 
 ---
