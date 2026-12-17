@@ -71,5 +71,11 @@ int main() {
     assert(count(database, "SELECT count(*) FROM a") == 2);
 
     fs::remove_all(directory);
+
+    // The project's real migrations apply to an empty schema.
+    const test::TempSchema empty;
+    Database real(empty.url(), 1, empty.name());
+    assert(!runMigrations(real, std::string(SOFRALINK_SOURCE_DIR) + "/db/migrations").empty());
+    assert(count(real, "SELECT count(*) FROM governorates") == 27);
     return 0;
 }
