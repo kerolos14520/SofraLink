@@ -18,7 +18,8 @@ struct Config {
     std::string dataDirectory = "data/runtime"; // APP_DATA_DIR
     std::string frontendDirectory;           // APP_FRONTEND_DIR ("" = serve no files)
     std::string appBaseUrl;                  // APP_BASE_URL
-    std::optional<std::string> databaseUrl;  // DATABASE_URL (secret, optional until Phase 1)
+    std::string migrationsDirectory = "db/migrations"; // APP_MIGRATIONS_DIR
+    std::optional<std::string> databaseUrl;  // DATABASE_URL (secret, required to run)
     SmsDriver smsDriver = SmsDriver::Mock;   // SMS_DRIVER
     std::string twilioAccountSid;            // TWILIO_ACCOUNT_SID (secret)
     std::string twilioAuthToken;             // TWILIO_AUTH_TOKEN (secret)

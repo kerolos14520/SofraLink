@@ -98,6 +98,7 @@ ConfigResult loadConfig(const ConfigSources& sources) {
 
     assignIfSet("APP_HOST", config.host);
     assignIfSet("APP_DATA_DIR", config.dataDirectory);
+    assignIfSet("APP_MIGRATIONS_DIR", config.migrationsDirectory);
 
     std::error_code code;
     if (std::filesystem::exists("frontend", code)) config.frontendDirectory = "frontend";

@@ -23,7 +23,7 @@ SofraLink is an academic C++17 prototype for organizing humanitarian food donati
 
 - C++17, CMake, Ninja
 - cpp-httplib and nlohmann/json (downloaded by CMake at pinned versions)
-- PostgreSQL via libpqxx, libsodium, OpenSSL (linked now, used from Phase 1; data is still stored in JSON files)
+- PostgreSQL via libpqxx, libsodium, OpenSSL (accounts and sessions are in PostgreSQL; donations and requests are still JSON files)
 - HTML, CSS, vanilla JavaScript
 
 ## Developer setup (Ubuntu / WSL2)
@@ -39,6 +39,7 @@ Create a database role and a test database (you are asked to choose a password):
 sudo service postgresql start
 sudo -u postgres createuser --pwprompt sofralink
 sudo -u postgres createdb --owner=sofralink sofralink_test
+sudo -u postgres createdb --owner=sofralink sofralink
 ```
 
 ## Build, test and run
@@ -52,12 +53,22 @@ export TEST_DATABASE_URL=postgresql://sofralink:YOUR_PASSWORD@localhost:5432/sof
 ctest --test-dir build --output-on-failure
 ```
 
-Without `TEST_DATABASE_URL` the database query is skipped.
+Without `TEST_DATABASE_URL` the database tests are reported as skipped. Each run uses a temporary schema
+that is dropped afterwards.
 
 Settings come from command line flags, then environment variables, then `.env` (read from the current
 directory). To change the defaults, `cp .env.example .env` and edit it.
 
-Run the server (it also serves the website from `frontend/`):
+The server needs `DATABASE_URL` in `.env`:
+
+```bash
+cp .env.example .env
+# set DATABASE_URL=postgresql://sofralink:YOUR_PASSWORD@localhost:5432/sofralink
+./build/SofraLink --migrate
+./build/SofraLink --create-admin --phone 01012345678 --name "Your name"
+```
+
+Run the server from the project root (it applies new migrations and serves the website from `frontend/`):
 
 ```bash
 ./build/SofraLink
@@ -71,8 +82,10 @@ Then open **http://localhost:8080/** in a browser.
 | `--host H` | `127.0.0.1` | bind address |
 | `--data DIR` | `data/runtime` | where `donations.json`, `requests.json`, `matches.json` are saved |
 | `--frontend DIR` | `frontend` (if present) | folder served at `/` |
+| `--migrate` | | apply database migrations and exit |
+| `--create-admin --phone P --name N` | | add an administrator (password prompted, or `SOFRALINK_ADMIN_PASSWORD`) |
 
-Data is saved after every successful change and loaded again at start-up. A corrupted data file stops the server
+Donation and request data is saved after every successful change and loaded again at start-up. A corrupted data file stops the server
 with a clear message instead of being overwritten. `data/runtime/` is not committed; `data/sample/` holds example files.
 
 ### Typical demo scenario

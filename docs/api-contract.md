@@ -71,3 +71,66 @@ change any donation or request.
 `POST /api/donations` and `PUT /api/donations/{id}` accept an optional `"targetOrganization"` (string, trimmed by the
 server). Empty or missing = any organization. Matching only offers such a donation to requests whose `organizationName`
 equals it (case-insensitive). The matching `explanation` then ends with "The donor chose this organization."
+
+## Authentication (v2)
+
+Same origin only (no CORS). Responses carry `Cache-Control: no-store` and a strict CSP.
+
+### Session and CSRF
+1. Call `GET /api/auth/me` first. It returns `{user, csrfToken}` and sets the `sofra_sid` cookie
+   (`HttpOnly`, `SameSite=Lax`, `Secure` on https) when there is no session.
+2. Send `X-CSRF-Token: <csrfToken>` on every `POST`. The browser's `Origin` / `Sec-Fetch-Site` must be same-origin.
+3. Signup and login replace the session: use the new `csrfToken` from their response.
+
+Sessions expire after 2 hours idle or 7 days.
+
+| Method | Route | Body | Success |
+|---|---|---|---|
+| GET | `/api/auth/me` | | 200 `{user: User or null, csrfToken}` |
+| POST | `/api/auth/signup` | see below | 201 `{user, csrfToken}` |
+| POST | `/api/auth/login` | `{phone, password}` | 200 `{user, csrfToken}` |
+| POST | `/api/auth/logout` | `{}` | 200, cookie cleared |
+| POST | `/api/auth/otp/send` | `{}` (signed in) | 200 |
+| POST | `/api/auth/otp/verify` | `{code}` (signed in) | 200 `{phoneVerified: true}` |
+
+Signup fields:
+
+| Field | Rule |
+|---|---|
+| `phone` | Egyptian mobile (`010…`, `+2010…`, Arabic digits accepted); stored as `+201XXXXXXXXX` |
+| `password` | 10–128 characters, not a common password, not containing the phone number |
+| `displayName` | 2–60 characters |
+| `role` | `DONOR` or `CHARITY` (admins are created from the command line only) |
+| `locale` | optional `ar` (default) or `en` |
+| `donorType` | donors only: `INDIVIDUAL` or `RESTAURANT` |
+| `restaurantName`, `address` | required for restaurants (2–80, 5–200 characters); `address` optional otherwise |
+| `city`, `governorateId` | optional (2–60 characters; 1–27) |
+
+`User`: `{id, phone, displayName, role, locale, theme, phoneVerified, donor?: {type, restaurantName,
+governorateId, city, address}}`.
+
+### Errors
+`{ "success": false, "errors": [{ "field": "phone", "code": "invalid" }], "message": "..." }` (`field` is omitted
+for errors that are not about one field).
+
+| Status | Codes |
+|---|---|
+| 400 | `bad_json` |
+| 401 | `invalid_credentials` (same for unknown phone and wrong password), `unauthenticated` |
+| 403 | `csrf`, `origin`, `suspended` |
+| 409 | `phone`: `taken` |
+| 413 | `too_large` (body over 64 KB) |
+| 422 | field codes `required`, `invalid`, `too_short`, `too_long`, `too_common`, `contains_phone` |
+| 429 | `rate_limited`, with `Retry-After` (seconds) |
+| 503 | `sms_unavailable` (no SMS driver yet other than `mock`) |
+
+### Limits
+- Login: 5 attempts per 15 minutes per phone and 20 per IP; every 5th consecutive failure locks the phone for
+  15, 30, then 60 minutes.
+- Signup: 10 per hour per IP.
+- Codes: 3 sends per hour per phone, 10 per day per IP; 5 attempts per code, valid for 10 minutes.
+- With `SMS_DRIVER=mock` the code is printed in the server terminal.
+
+### Temporary exception
+The prototype routes above (`/api/donations`, `/api/requests`, `/api/matches`, `/api/reports`) still have no
+authentication, no CSRF check and open CORS, until they are replaced.
