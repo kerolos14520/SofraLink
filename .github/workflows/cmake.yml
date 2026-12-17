@@ -9,12 +9,33 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Throwaway credentials for the CI-only database.
+          POSTGRES_USER: sofralink
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: sofralink_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sofralink -d sofralink_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://sofralink:ci-only-password@localhost:5432/sofralink_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ pkg-config libpq-dev libpqxx-dev libsodium-dev libssl-dev
       - name: Configure
-        run: cmake -S . -B build
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build build --config Release
+        run: cmake --build build
       - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: ctest --test-dir build --output-on-failure
