@@ -1,0 +1,10 @@
+{
+  "admin.title": "Dashboard · SofraLink",
+  "admin.greeting": "Hello, {name}",
+  "admin.intro": "This is the platform dashboard. Figures appear once donations start.",
+  "admin.today": "Today",
+  "admin.verification": "Charities waiting for verification",
+  "admin.verification.text": "Charity review opens in the next stage.",
+  "admin.donations": "Donations waiting to be assigned",
+  "admin.donations.text": "No donations yet."
+}

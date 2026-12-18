@@ -1,0 +1,10 @@
+{
+  "admin.title": "لوحة التحكم · سُفرة لينك",
+  "admin.greeting": "أهلاً يا {name}",
+  "admin.intro": "دي لوحة متابعة المنصة. الأرقام هتظهر مع بداية التبرعات.",
+  "admin.today": "النهارده",
+  "admin.verification": "جمعيات في انتظار المراجعة",
+  "admin.verification.text": "مراجعة الجمعيات هتتفتح في المرحلة الجاية.",
+  "admin.donations": "تبرعات محتاجة توزيع",
+  "admin.donations.text": "مفيش تبرعات لسه."
+}

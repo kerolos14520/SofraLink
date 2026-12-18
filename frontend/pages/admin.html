@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="admin.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <link rel="stylesheet" href="/admin-assets/admin.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/admin-assets/admin.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <noscript><p>سُفرة لينك محتاج JavaScript. SofraLink needs JavaScript.</p></noscript>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <nav class="nav" data-i18n-attr="aria-label:nav.label">
+      <a href="/admin" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#house"/></svg><span data-i18n="nav.home"></span></a>
+    </nav>
+    <div class="topbar-tools" id="tools"><button type="button" class="btn btn-quiet" id="logout"><svg class="icon icon-dir" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#log-out"/></svg><span data-i18n="header.logout"></span></button></div>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    <section class="hero" aria-labelledby="greeting">
+      <h1 id="greeting"></h1>
+      <p data-i18n="admin.intro"></p>
+    </section>
+    <section class="admin-grid" aria-labelledby="today">
+      <h2 id="today" class="visually-hidden" data-i18n="admin.today"></h2>
+      <div class="empty"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#badge-check"/></svg><h3 data-i18n="admin.verification"></h3><p data-i18n="admin.verification.text"></p></div>
+      <div class="empty"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#inbox"/></svg><h3 data-i18n="admin.donations"></h3><p data-i18n="admin.donations.text"></p></div>
+    </section>
+  </main>
+</body>
+</html>

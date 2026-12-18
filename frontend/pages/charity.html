@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="charity.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/assets/js/pages/charity.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <noscript><p>سُفرة لينك محتاج JavaScript. SofraLink needs JavaScript.</p></noscript>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <nav class="nav" data-i18n-attr="aria-label:nav.label">
+      <a href="/charity" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#house"/></svg><span data-i18n="nav.home"></span></a>
+    </nav>
+    <div class="topbar-tools" id="tools"><button type="button" class="btn btn-quiet" id="logout"><svg class="icon icon-dir" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#log-out"/></svg><span data-i18n="header.logout"></span></button></div>
+  </header>
+  <main id="main" class="page" tabindex="-1">
+    <section class="card hero" aria-labelledby="pending-title">
+      <span class="badge"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#hourglass"/></svg><span data-i18n="charity.pending.badge"></span></span>
+      <h1 id="pending-title"></h1>
+      <p data-i18n="charity.pending.text"></p>
+    </section>
+    <section aria-labelledby="next">
+      <h2 id="next" data-i18n="charity.next"></h2>
+      <ol class="steps">
+        <li><h3 data-i18n="charity.step1"></h3><p data-i18n="charity.step1.text"></p></li>
+        <li><h3 data-i18n="charity.step2"></h3><p data-i18n="charity.step2.text"></p></li>
+        <li><h3 data-i18n="charity.step3"></h3><p data-i18n="charity.step3.text"></p></li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

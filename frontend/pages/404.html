@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="notfound.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/assets/js/pages/notfound.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <div class="topbar-tools" id="tools"></div>
+  </header>
+  <main id="main" class="narrow" tabindex="-1">
+    <div class="empty">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#search-x"/></svg>
+      <h1 data-i18n="notfound.heading"></h1>
+      <p data-i18n="notfound.text"></p>
+      <a class="btn" href="/" data-i18n="notfound.home"></a>
+    </div>
+  </main>
+</body>
+</html>
