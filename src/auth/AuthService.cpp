@@ -20,7 +20,8 @@ AuthResult AuthService::signup(const SignupInput& input, const ClientInfo& clien
     user.role = input.role;
     user.displayName = input.displayName;
     user.locale = input.locale;
-    const auto id = users_.create(user, input.profile);
+    user.theme = input.theme;
+    const auto id = users_.create(user, input.profile, input.charity);
     if (!id) return {AuthStatus::PhoneTaken, {}, 0};
     user.id = *id;
     return {AuthStatus::Ok, user, 0};

@@ -8,6 +8,7 @@
 
 namespace httplib {
 class Server;
+struct Response;
 }
 
 namespace sofralink {
@@ -19,9 +20,10 @@ struct AuthServices {
     OtpService& otp;
     UserRepository& users;
     std::string appBaseUrl; // decides the Secure cookie flag and the accepted Origin
+    const MockOtpInbox* mockInbox = nullptr; // set only with SMS_DRIVER=mock
 };
 
-// Registers /api/auth/*. Every state-changing route checks Origin and the CSRF token.
+// Registers /api/auth/*, /api/me/preferences and (mock SMS only) /api/dev/sms-inbox. Every state-changing route checks Origin and the CSRF token.
 void registerAuthRoutes(httplib::Server& server, const AuthServices& services);
 
 } // namespace sofralink

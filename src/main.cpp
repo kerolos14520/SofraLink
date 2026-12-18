@@ -191,10 +191,11 @@ int main(int argc, char** argv) {
     sofralink::SessionService sessions(sessionRows, clock);
     // The console sender prints codes, so it is never used when a real driver is selected.
     sofralink::ConsoleOtpSender consoleSender;
-    sofralink::OtpSender* sender =
-        loaded.config.smsDriver == sofralink::SmsDriver::Mock ? &consoleSender : nullptr;
-    sofralink::OtpService otp(otpRows, users, limiter, sender, clock);
-    const sofralink::AuthServices authServices{auth, sessions, otp, users, loaded.config.appBaseUrl};
+    const bool mockSms = loaded.config.smsDriver == sofralink::SmsDriver::Mock;
+    sofralink::MockOtpInbox inbox(&consoleSender);
+    sofralink::OtpService otp(otpRows, users, limiter, mockSms ? &inbox : nullptr, clock);
+    const sofralink::AuthServices authServices{auth, sessions, otp, users, loaded.config.appBaseUrl,
+                                               mockSms ? &inbox : nullptr};
 
     sofralink::Validation validation;
     sofralink::DonationManager donations(validation);

@@ -13,14 +13,17 @@ namespace sofralink::test {
 struct FakeUsers : UserRepository {
     std::vector<User> rows;
     std::map<std::int64_t, DonorProfile> profiles;
+    std::map<std::int64_t, CharityApplication> applications;
     int failedLogins = 0;
     std::optional<UnixTime> lockedUntil;
 
-    std::optional<std::int64_t> create(const User& user, const std::optional<DonorProfile>& profile) override {
+    std::optional<std::int64_t> create(const User& user, const std::optional<DonorProfile>& profile,
+                                       const std::optional<CharityApplication>& application) override {
         if (findByPhone(user.phone)) return std::nullopt;
         rows.push_back(user);
         rows.back().id = static_cast<std::int64_t>(rows.size());
         if (profile) profiles[rows.back().id] = *profile;
+        if (application) applications[rows.back().id] = *application;
         return rows.back().id;
     }
     std::optional<User> findByPhone(const std::string& phone) override {
@@ -44,6 +47,10 @@ struct FakeUsers : UserRepository {
     void setLoginState(std::int64_t, int failures, std::optional<UnixTime> until) override {
         failedLogins = failures;
         lockedUntil = until;
+    }
+    void setPreferences(std::int64_t id, const std::string& locale, const std::string& theme) override {
+        rows.at(id - 1).locale = locale;
+        rows.at(id - 1).theme = theme;
     }
     void markPhoneVerified(std::int64_t id, UnixTime) override { rows.at(id - 1).phoneVerified = true; }
 };

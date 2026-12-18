@@ -11,15 +11,18 @@ namespace sofralink {
 class UserRepository {
 public:
     virtual ~UserRepository() = default;
-    // Inserts the user (and profile) atomically. Returns nullopt if the phone is already used.
-    virtual std::optional<std::int64_t> create(const User& user,
-                                               const std::optional<DonorProfile>& profile) = 0;
+    // Inserts the user and what came with the sign-up atomically. Returns nullopt if the phone is
+    // already used.
+    virtual std::optional<std::int64_t> create(
+        const User& user, const std::optional<DonorProfile>& profile,
+        const std::optional<CharityApplication>& application = std::nullopt) = 0;
     virtual std::optional<User> findByPhone(const std::string& phone) = 0;
     virtual std::optional<User> findById(std::int64_t id) = 0;
     virtual std::optional<DonorProfile> findDonorProfile(std::int64_t userId) = 0;
     virtual void setPasswordHash(std::int64_t userId, const std::string& hash) = 0;
     virtual void setLoginState(std::int64_t userId, int failedLogins,
                                std::optional<UnixTime> lockedUntil) = 0;
+    virtual void setPreferences(std::int64_t userId, const std::string& locale, const std::string& theme) = 0;
     virtual void markPhoneVerified(std::int64_t userId, UnixTime at) = 0;
 };
 

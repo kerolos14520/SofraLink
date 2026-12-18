@@ -22,6 +22,7 @@ void validation() {
     SignupInput input;
     const json valid = {{"phone", "01012345678"}, {"password", "correct horse battery"},
                         {"displayName", "  منى  "}, {"role", "DONOR"}, {"donorType", "INDIVIDUAL"},
+                        {"governorateId", 1}, {"city", "المعادي"},
                         {"unknown", 1}};
     assert(parseSignup(valid, input).empty());
     assert(input.phone == "+201012345678" && input.displayName == "منى" && input.locale == "ar");
@@ -39,6 +40,25 @@ void validation() {
         restaurant["governorateId"] = bad;
         assert(has(parseSignup(restaurant, input), "governorateId", "invalid"));
     }
+
+    assert(has(parseSignup({{"role", "DONOR"}}, input), "city", "required"));
+    assert(has(parseSignup({{"role", "DONOR"}}, input), "governorateId", "required"));
+
+    json charity = {{"phone", "01112345678"}, {"password", "correct horse battery"}, {"role", "CHARITY"},
+                    {"charityName", "جمعية الاختبار"}, {"charityWebsite", "example.org/about"},
+                    {"governorateId", 2}, {"city", "Dokki"}, {"theme", "dark"}};
+    assert(parseSignup(charity, input).empty());
+    assert(input.charity && input.charity->website == "https://example.org/about" && !input.profile);
+    assert(input.displayName == "جمعية الاختبار" && input.theme == "dark");
+    for (const char* bad : {"javascript://alert(1)", "not a site", "https://nodot", "https://.org"}) {
+        charity["charityWebsite"] = bad;
+        assert(has(parseSignup(charity, input), "charityWebsite", "invalid"));
+    }
+
+    Preferences preferences;
+    assert(parsePreferences({{"theme", "light"}}, preferences).empty() && !preferences.locale);
+    assert(has(parsePreferences(json::object(), preferences), "body", "required"));
+    assert(has(parsePreferences({{"locale", "fr"}}, preferences), "locale", "invalid"));
 
     errors = parseSignup({{"phone", 5}, {"password", "short"}, {"displayName", "a\nb"}, {"role", "ADMIN"}}, input);
     assert(has(errors, "phone", "invalid") && has(errors, "password", "too_short"));

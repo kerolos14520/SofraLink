@@ -75,6 +75,46 @@ std::string readPhone(const json& body, std::vector<FieldError>& errors) {
     return normalized.value_or("");
 }
 
+// "example.org" becomes "https://example.org"; nullopt if it does not look like a web address.
+std::optional<std::string> normalizeWebsite(std::string url) {
+    if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0) {
+        if (url.find("://") != std::string::npos) return std::nullopt;
+        url = "https://" + url;
+    }
+    const auto start = url.find("://") + 3;
+    const std::string host = url.substr(start, url.find('/', start) - start);
+    const auto dot = host.find('.');
+    if (dot == std::string::npos || dot == 0 || host.back() == '.' || url.find(' ') != std::string::npos) {
+        return std::nullopt;
+    }
+    return url;
+}
+
+int readGovernorate(const json& body, std::vector<FieldError>& errors) {
+    const auto found = body.find("governorateId");
+    if (found == body.end() || found->is_null()) {
+        errors.push_back({"governorateId", "required"});
+        return 0;
+    }
+    if (found->is_number_integer() && found->get<double>() >= 1 && found->get<double>() <= 27) {
+        return found->get<int>();
+    }
+    errors.push_back({"governorateId", "invalid"});
+    return 0;
+}
+
+std::optional<std::string> readChoice(const json& body, const char* field,
+                                      std::initializer_list<const char*> allowed,
+                                      std::vector<FieldError>& errors) {
+    const std::string value = readString(body, field, errors);
+    if (reported(errors, field) || value.empty()) return std::nullopt;
+    for (const char* option : allowed) {
+        if (value == option) return value;
+    }
+    errors.push_back({field, "invalid"});
+    return std::nullopt;
+}
+
 } // namespace
 
 std::optional<std::string> passwordProblem(const std::string& password, const std::string& phone) {
@@ -98,17 +138,34 @@ std::vector<FieldError> parseSignup(const json& body, SignupInput& out) {
             errors.push_back({"password", *problem});
         }
     }
-    out.displayName = readText(body, "displayName", 2, 60, true, errors).value_or("");
-
-    const std::string locale = readString(body, "locale", errors);
-    if (locale == "ar" || locale == "en") out.locale = locale;
-    else if (!locale.empty()) errors.push_back({"locale", "invalid"});
+    out.locale = readChoice(body, "locale", {"ar", "en"}, errors).value_or("ar");
+    out.theme = readChoice(body, "theme", {"light", "dark", "system"}, errors).value_or("system");
 
     const std::string role = readString(body, "role", errors);
     if (role == "DONOR") out.role = Role::Donor;
     else if (role == "CHARITY") out.role = Role::Charity;
     else errors.push_back({"role", role.empty() ? "required" : "invalid"});
 
+    out.profile.reset();
+    out.charity.reset();
+    if (role == "CHARITY") {
+        // The account is shown under the organization's name until it is linked to a charity.
+        CharityApplication charity;
+        charity.charityName = readText(body, "charityName", 2, 60, true, errors).value_or("");
+        const auto website = readText(body, "charityWebsite", 4, 200, true, errors);
+        if (website) {
+            const auto normalized = normalizeWebsite(*website);
+            if (normalized) charity.website = *normalized;
+            else errors.push_back({"charityWebsite", "invalid"});
+        }
+        charity.governorateId = readGovernorate(body, errors);
+        charity.city = readText(body, "city", 2, 60, true, errors).value_or("");
+        out.displayName = charity.charityName;
+        out.charity = charity;
+        return errors;
+    }
+
+    out.displayName = readText(body, "displayName", 2, 60, true, errors).value_or("");
     if (role != "DONOR") return errors;
 
     DonorProfile profile;
@@ -121,16 +178,19 @@ std::vector<FieldError> parseSignup(const json& body, SignupInput& out) {
         profile.restaurantName = readText(body, "restaurantName", 2, 80, true, errors);
     }
     profile.address = readText(body, "address", 5, 200, restaurant, errors);
-    profile.city = readText(body, "city", 2, 60, false, errors);
-
-    const auto governorate = body.find("governorateId");
-    if (governorate != body.end() && !governorate->is_null()) {
-        const bool valid = governorate->is_number_integer() && governorate->get<double>() >= 1 &&
-                           governorate->get<double>() <= 27;
-        if (valid) profile.governorateId = governorate->get<int>();
-        else errors.push_back({"governorateId", "invalid"});
-    }
+    profile.city = readText(body, "city", 2, 60, true, errors);
+    const int governorate = readGovernorate(body, errors);
+    if (governorate != 0) profile.governorateId = governorate;
     out.profile = profile;
+    return errors;
+}
+
+std::vector<FieldError> parsePreferences(const json& body, Preferences& out) {
+    std::vector<FieldError> errors;
+    if (!body.is_object()) return {{"body", "invalid"}};
+    out.locale = readChoice(body, "locale", {"ar", "en"}, errors);
+    out.theme = readChoice(body, "theme", {"light", "dark", "system"}, errors);
+    if (errors.empty() && !out.locale && !out.theme) errors.push_back({"body", "required"});
     return errors;
 }
 
@@ -149,8 +209,10 @@ std::vector<FieldError> parseLogin(const json& body, LoginInput& out) {
 std::vector<FieldError> validateAdmin(std::string& phone, std::string& displayName,
                                       const std::string& password) {
     SignupInput input;
+    // Borrows the sign-up rules; the placeholder profile is discarded.
     auto errors = parseSignup({{"phone", phone}, {"password", password}, {"displayName", displayName},
-                               {"role", "CHARITY"}},
+                               {"role", "DONOR"}, {"donorType", "INDIVIDUAL"}, {"city", "Cairo"},
+                               {"governorateId", 1}},
                               input);
     if (errors.empty()) {
         phone = input.phone;

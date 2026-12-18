@@ -76,8 +76,9 @@ int main() {
     AuthService auth(users, audit, limiter, hasher, clock);
     SessionService sessions(sessionRows, clock);
     test::FakeSender sender;
-    OtpService otp(codes, users, limiter, &sender, clock);
-    const AuthServices services{auth, sessions, otp, users, "http://localhost:8080"};
+    MockOtpInbox inbox(&sender);
+    OtpService otp(codes, users, limiter, &inbox, clock);
+    const AuthServices services{auth, sessions, otp, users, "http://localhost:8080", &inbox};
 
     Validation validation;
     DonationManager donations(validation);
@@ -108,7 +109,7 @@ int main() {
     const json account = {{"phone", "010 1234 5678"}, {"password", "correct horse battery"},
                           {"displayName", "Mona"}, {"role", "DONOR"}, {"donorType", "RESTAURANT"},
                           {"restaurantName", "Koshary"}, {"address", "12 Tahrir Street"},
-                          {"governorateId", 1}};
+                          {"governorateId", 1}, {"city", "Maadi"}};
 
     // CSRF token and Origin are both required.
     Browser forged(port);
@@ -138,7 +139,7 @@ int main() {
     assert(result->status == 201);
     const json user = json::parse(result->body)["data"]["user"];
     assert(user["phone"] == "+201012345678" && user["role"] == "DONOR");
-    assert(user["donor"]["type"] == "RESTAURANT" && user["donor"]["city"].is_null());
+    assert(user["donor"]["type"] == "RESTAURANT" && user["donor"]["city"] == "Maadi");
     assert(result->body.find("argon2") == std::string::npos);
     assert(browser.cookie != preAuthCookie); // rotated
     assert(json::parse(browser.me()->body)["data"]["user"]["displayName"] == "Mona");
@@ -150,6 +151,41 @@ int main() {
     Browser second(port);
     second.me();
     assert(second.post("/api/auth/signup", account)->status == 409);
+
+    // Signing up sends the code; the demo inbox shows it to that user only.
+    const std::string signupCode = sender.lastCode;
+    assert(signupCode.size() == 6);
+    auto box = browser.client.Get("/api/dev/sms-inbox", {{"Cookie", browser.cookie}});
+    assert(box->status == 200 && json::parse(box->body)["data"]["messages"][0]["code"] == signupCode);
+    assert(browser.client.Get("/api/dev/sms-inbox")->status == 401);
+
+    // Preferences are validated, CSRF protected and persisted.
+    const auto patch = [](Browser& who, const json& body) {
+        return who.client.Patch("/api/me/preferences", who.headers(), body.dump(), "application/json");
+    };
+    result = patch(browser, {{"locale", "en"}, {"theme", "dark"}});
+    assert(result->status == 200 && json::parse(result->body)["data"]["user"]["theme"] == "dark");
+    assert(patch(browser, {{"theme", "neon"}})->status == 422);
+    const json me = json::parse(browser.me()->body)["data"]["user"];
+    assert(me["locale"] == "en" && me["theme"] == "dark");
+    Browser anonymous(port);
+    anonymous.me();
+    assert(patch(anonymous, {{"theme", "dark"}})->status == 401);
+    anonymous.csrf = "wrong";
+    assert(patch(anonymous, {{"theme", "dark"}})->status == 403);
+
+    // A charity's declared details are stored with the account.
+    Browser charity(port);
+    charity.me();
+    result = charity.post("/api/auth/signup",
+                          {{"phone", "01112345678"}, {"password", "correct horse battery"},
+                           {"role", "CHARITY"}, {"charityName", "Test Charity"},
+                           {"charityWebsite", "example.org"}, {"governorateId", 2}, {"city", "Dokki"}});
+    assert(result->status == 201);
+    assert(json::parse(result->body)["data"]["user"]["displayName"] == "Test Charity");
+    assert(database.withTransaction([](pqxx::work& tx) {
+        return tx.query_value<std::string>("SELECT website FROM charity_applications");
+    }) == "https://example.org");
 
     // Phone verification with the stub sender.
     assert(second.post("/api/auth/otp/send", json::object())->status == 401);

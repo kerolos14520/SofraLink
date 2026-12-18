@@ -25,6 +25,7 @@ public:
                Clock clock)
         : codes_(codes), users_(users), limiter_(limiter), sender_(sender), clock_(std::move(clock)) {}
 
+    bool available() const { return sender_ != nullptr; }
     OtpResult send(const User& user, const ClientInfo& client);
     OtpResult verify(const User& user, const std::string& code);
 

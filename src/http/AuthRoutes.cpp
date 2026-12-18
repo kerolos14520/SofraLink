@@ -1,80 +1,27 @@
 #include "sofralink/http/AuthRoutes.hpp"
 
 #include <functional>
+#include <iostream>
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include "sofralink/http/HttpUtil.hpp"
 #include "sofralink/security/Tokens.hpp"
 
 namespace sofralink {
 namespace {
 
 using nlohmann::json;
+using web::clientOf;
+using web::cookieValue;
+using web::sameOrigin;
+using web::sendData;
+using web::sendError;
+using web::sendFieldErrors;
+using web::sendRateLimited;
 
 constexpr std::size_t kMaxBodyBytes = 64 * 1024;
-const std::string kCookie = "sofra_sid";
-
-void sendJson(httplib::Response& res, int status, const json& body) {
-    res.status = status;
-    res.set_content(body.dump(-1, ' ', false, json::error_handler_t::replace),
-                    "application/json; charset=utf-8");
-}
-
-void sendData(httplib::Response& res, json data, int status = 200) {
-    sendJson(res, status, {{"success", true}, {"data", std::move(data)}, {"message", "OK"}});
-}
-
-void sendError(httplib::Response& res, int status, const std::string& code, const std::string& message) {
-    sendJson(res, status, {{"success", false}, {"errors", {{{"code", code}}}}, {"message", message}});
-}
-
-void sendFieldErrors(httplib::Response& res, const std::vector<FieldError>& errors, int status = 422) {
-    json list = json::array();
-    for (const auto& error : errors) list.push_back({{"field", error.field}, {"code", error.code}});
-    sendJson(res, status, {{"success", false}, {"errors", list}, {"message", "Please check the form."}});
-}
-
-void sendRateLimited(httplib::Response& res, int retryAfter) {
-    res.set_header("Retry-After", std::to_string(retryAfter));
-    sendError(res, 429, "rate_limited", "Too many attempts. Please try again later.");
-}
-
-std::string cookieValue(const httplib::Request& req, const std::string& name) {
-    const std::string header = req.get_header_value("Cookie");
-    std::size_t start = 0;
-    while (start < header.size()) {
-        std::size_t end = header.find(';', start);
-        if (end == std::string::npos) end = header.size();
-        while (start < end && header[start] == ' ') ++start;
-        if (header.compare(start, name.size() + 1, name + "=") == 0) {
-            return header.substr(start + name.size() + 1, end - start - name.size() - 1);
-        }
-        start = end + 1;
-    }
-    return "";
-}
-
-ClientInfo clientOf(const httplib::Request& req) {
-    return {req.remote_addr, req.get_header_value("User-Agent")};
-}
-
-// "https://host:port/path" -> "https://host:port"
-std::string originOf(const std::string& url) {
-    const auto scheme = url.find("://");
-    if (scheme == std::string::npos) return url;
-    return url.substr(0, url.find('/', scheme + 3));
-}
-
-// Browsers set these headers themselves; scripts on other sites cannot forge them.
-bool sameOrigin(const httplib::Request& req, const std::string& appBaseUrl) {
-    const std::string fetchSite = req.get_header_value("Sec-Fetch-Site");
-    if (!fetchSite.empty()) return fetchSite == "same-origin";
-    const std::string origin = req.get_header_value("Origin");
-    const std::string host = req.get_header_value("Host");
-    return !origin.empty() && (origin == originOf(appBaseUrl) || origin == "http://" + host ||
-                               origin == "https://" + host);
-}
 
 json toJson(const User& user, const std::optional<DonorProfile>& profile) {
     const char* role = user.role == Role::Admin ? "ADMIN" : user.role == Role::Charity ? "CHARITY" : "DONOR";
@@ -97,7 +44,7 @@ public:
     explicit AuthRoutes(const AuthServices& services) : services_(services) {}
 
     void me(const httplib::Request& req, httplib::Response& res) const {
-        auto session = services_.sessions.resolve(cookieValue(req, kCookie));
+        auto session = services_.sessions.resolve(cookieValue(req, web::kSessionCookie));
         std::optional<User> user;
         if (session && session->userId) {
             user = services_.users.findById(*session->userId);
@@ -127,6 +74,13 @@ public:
         const AuthResult result = services_.auth.signup(input, clientOf(req));
         if (result.status == AuthStatus::RateLimited) return sendRateLimited(res, result.retryAfter);
         if (result.status == AuthStatus::PhoneTaken) return sendFieldErrors(res, {{"phone", "taken"}}, 409);
+        // The verification code goes out with the sign-up; a failure here must not undo it, and the
+        // verification page offers to send it again.
+        try {
+            services_.otp.send(result.user, clientOf(req));
+        } catch (const std::exception&) {
+            std::cerr << "Could not send the sign-up verification code." << std::endl;
+        }
         startSession(req, res, session, result.user, 201);
     }
 
@@ -179,6 +133,32 @@ public:
         sendData(res, {{"phoneVerified", true}});
     }
 
+    void preferences(const httplib::Request& req, httplib::Response& res, const Session& session) const {
+        auto user = signedInUser(res, session);
+        if (!user) return;
+        json body;
+        if (!readBody(req, res, body)) return;
+        Preferences wanted;
+        const auto errors = parsePreferences(body, wanted);
+        if (!errors.empty()) return sendFieldErrors(res, errors);
+        if (wanted.locale) user->locale = *wanted.locale;
+        if (wanted.theme) user->theme = *wanted.theme;
+        services_.users.setPreferences(user->id, user->locale, user->theme);
+        sendData(res, {{"user", userJson(*user)}});
+    }
+
+    void smsInbox(const httplib::Request& req, httplib::Response& res) const {
+        const auto session = services_.sessions.resolve(cookieValue(req, web::kSessionCookie));
+        if (!session) return sendError(res, 401, "unauthenticated", "Please sign in.");
+        const auto user = signedInUser(res, *session);
+        if (!user) return;
+        json messages = json::array();
+        for (const auto& message : services_.mockInbox->messagesFor(user->phone)) {
+            messages.push_back({{"code", message.code}, {"sentAt", message.sentAt}});
+        }
+        sendData(res, {{"messages", messages}});
+    }
+
     // Wraps a state-changing handler with the body limit, Origin and CSRF checks.
     template <typename Handler>
     httplib::Server::Handler guarded(Handler handler) const {
@@ -189,7 +169,7 @@ public:
             if (!sameOrigin(req, routes.services_.appBaseUrl)) {
                 return sendError(res, 403, "origin", "Cross-site requests are not allowed.");
             }
-            const auto session = routes.services_.sessions.resolve(cookieValue(req, kCookie));
+            const auto session = routes.services_.sessions.resolve(cookieValue(req, web::kSessionCookie));
             if (!session || !constantTimeEquals(req.get_header_value("X-CSRF-Token"), session->csrfToken)) {
                 return sendError(res, 403, "csrf", "Your session expired. Reload the page and try again.");
             }
@@ -218,7 +198,7 @@ private:
     }
 
     void setCookie(httplib::Response& res, const std::string& value, UnixTime maxAge) const {
-        std::string cookie = kCookie + "=" + value + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+        std::string cookie = web::kSessionCookie + "=" + value + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
                              std::to_string(maxAge);
         if (services_.appBaseUrl.rfind("https://", 0) == 0) cookie += "; Secure";
         res.set_header("Set-Cookie", cookie);
@@ -248,6 +228,12 @@ void registerAuthRoutes(httplib::Server& server, const AuthServices& services) {
     server.Post("/api/auth/logout", routes.guarded(&AuthRoutes::logout));
     server.Post("/api/auth/otp/send", routes.guarded(&AuthRoutes::sendOtp));
     server.Post("/api/auth/otp/verify", routes.guarded(&AuthRoutes::verifyOtp));
+    server.Patch("/api/me/preferences", routes.guarded(&AuthRoutes::preferences));
+    if (services.mockInbox != nullptr) {
+        server.Get("/api/dev/sms-inbox", [routes](const httplib::Request& req, httplib::Response& res) {
+            routes.smsInbox(req, res);
+        });
+    }
 }
 
 } // namespace sofralink

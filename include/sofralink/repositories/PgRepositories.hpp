@@ -9,14 +9,16 @@ namespace sofralink {
 class PgUserRepository : public UserRepository {
 public:
     explicit PgUserRepository(Database& database) : database_(database) {}
-    std::optional<std::int64_t> create(const User& user,
-                                       const std::optional<DonorProfile>& profile) override;
+    std::optional<std::int64_t> create(
+        const User& user, const std::optional<DonorProfile>& profile,
+        const std::optional<CharityApplication>& application = std::nullopt) override;
     std::optional<User> findByPhone(const std::string& phone) override;
     std::optional<User> findById(std::int64_t id) override;
     std::optional<DonorProfile> findDonorProfile(std::int64_t userId) override;
     void setPasswordHash(std::int64_t userId, const std::string& hash) override;
     void setLoginState(std::int64_t userId, int failedLogins,
                        std::optional<UnixTime> lockedUntil) override;
+    void setPreferences(std::int64_t userId, const std::string& locale, const std::string& theme) override;
     void markPhoneVerified(std::int64_t userId, UnixTime at) override;
 
 private:

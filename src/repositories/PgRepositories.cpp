@@ -49,7 +49,8 @@ std::optional<User> toUser(const pqxx::result& rows) {
 
 // ------------------------------------------------------------------ users
 std::optional<std::int64_t> PgUserRepository::create(const User& user,
-                                                     const std::optional<DonorProfile>& profile) {
+                                                     const std::optional<DonorProfile>& profile,
+                                                     const std::optional<CharityApplication>& application) {
     return database_.withTransaction([&](pqxx::work& tx) -> std::optional<std::int64_t> {
         const auto rows = execSql(
             tx,
@@ -66,6 +67,13 @@ std::optional<std::int64_t> PgUserRepository::create(const User& user,
                     "city, address) VALUES ($1, $2, $3, $4, $5, $6)",
                     id, profile->type == DonorType::Restaurant ? "RESTAURANT" : "INDIVIDUAL",
                     profile->restaurantName, profile->governorateId, profile->city, profile->address);
+        }
+        if (application) {
+            execSql(tx,
+                    "INSERT INTO charity_applications (user_id, charity_name, website, governorate_id, city) "
+                    "VALUES ($1, $2, $3, $4, $5)",
+                    id, application->charityName, application->website, application->governorateId,
+                    application->city);
         }
         return id;
     });
@@ -112,6 +120,14 @@ void PgUserRepository::setLoginState(std::int64_t userId, int failedLogins,
                 "UPDATE users SET failed_logins = $2, locked_until = to_timestamp($3), updated_at = now() "
                 "WHERE id = $1",
                 userId, failedLogins, lockedUntil);
+    });
+}
+
+void PgUserRepository::setPreferences(std::int64_t userId, const std::string& locale,
+                                      const std::string& theme) {
+    database_.withTransaction([&](pqxx::work& tx) {
+        execSql(tx, "UPDATE users SET locale = $2, theme = $3, updated_at = now() WHERE id = $1", userId,
+                locale, theme);
     });
 }
 

@@ -21,8 +21,10 @@ struct SignupInput {
     std::string password;
     std::string displayName;
     std::string locale = "ar";
+    std::string theme = "system";
     Role role = Role::Donor; // never Admin
-    std::optional<DonorProfile> profile;
+    std::optional<DonorProfile> profile;        // donors
+    std::optional<CharityApplication> charity; // charities
 };
 
 struct LoginInput {
@@ -31,6 +33,12 @@ struct LoginInput {
 };
 
 std::vector<FieldError> parseSignup(const nlohmann::json& body, SignupInput& out);
+struct Preferences {
+    std::optional<std::string> locale;
+    std::optional<std::string> theme;
+};
+
+std::vector<FieldError> parsePreferences(const nlohmann::json& body, Preferences& out);
 std::vector<FieldError> parseLogin(const nlohmann::json& body, LoginInput& out);
 
 // Rules for a new password; nullopt means acceptable. `phone` is E.164.

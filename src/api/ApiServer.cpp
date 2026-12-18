@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "sofralink/http/AuthRoutes.hpp"
+#include "sofralink/http/WebRoutes.hpp"
 
 #include <algorithm>
 #include <exception>
@@ -512,7 +513,8 @@ void ApiServer::setMatches(std::vector<MatchResult> matches) {
 }
 
 bool ApiServer::serveStaticFiles(const std::string& directory) {
-    return impl_->server.set_mount_point("/", directory);
+    if (impl_->dependencies.auth == nullptr) return false;
+    return registerWebRoutes(impl_->server, *impl_->dependencies.auth, directory);
 }
 
 bool ApiServer::listen(const std::string& host, int port) {

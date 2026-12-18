@@ -71,6 +71,8 @@ set(SOFRALINK_CORE_CANDIDATES
     src/db/Database.cpp
     src/db/MigrationRunner.cpp
     src/http/AuthRoutes.cpp
+    src/http/HttpUtil.cpp
+    src/http/WebRoutes.cpp
     src/repositories/PgRepositories.cpp
     src/security/CommonPasswords.cpp
     src/security/PasswordHasher.cpp
@@ -151,6 +153,7 @@ set(SOFRALINK_UNIT_TESTS
     repository_tests
     auth_service_tests
     auth_api_tests
+    web_routes_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     set(test_src "tests/unit/${test_name}.cpp")

@@ -47,6 +47,13 @@ int main() {
     }
     assert(threw && !users.findByPhone(second.phone));
 
+    User charityUser = user;
+    charityUser.phone = "+201212345678";
+    charityUser.role = Role::Charity;
+    assert(users.create(charityUser, std::nullopt, CharityApplication{"N", "https://a.org", 2, "Dokki"}));
+
+    users.setPreferences(*id, "en", "dark");
+    assert(users.findById(*id)->locale == "en" && users.findById(*id)->theme == "dark");
     users.setPasswordHash(*id, "new-hash");
     users.setLoginState(*id, 5, 2000000000);
     users.setLoginState(*id, 0, std::nullopt);

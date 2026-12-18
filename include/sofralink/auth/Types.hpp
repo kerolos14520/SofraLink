@@ -33,6 +33,13 @@ struct DonorProfile {
     std::optional<std::string> address;
 };
 
+struct CharityApplication {
+    std::string charityName;
+    std::string website;
+    int governorateId = 0;
+    std::string city;
+};
+
 struct Session {
     std::int64_t id = 0;
     std::string tokenHash; // SHA-256 of the cookie value; the token itself is never stored
