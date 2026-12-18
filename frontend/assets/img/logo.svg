@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A round sofra seen from above: a shared tray with an eight-point star. -->
+  <circle cx="32" cy="32" r="31" fill="#0f5c4a"/>
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#f0c46c" stroke-width="2.5"/>
+  <path fill="#fbf6ec" d="M32 14l5.3 5.2h7.5v7.5L50 32l-5.2 5.3v7.5h-7.5L32 50l-5.3-5.2h-7.5v-7.5L14 32l5.2-5.3v-7.5h7.5z"/>
+  <circle cx="32" cy="32" r="7" fill="#c4572b"/>
+</svg>

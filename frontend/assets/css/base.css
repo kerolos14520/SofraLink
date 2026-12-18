@@ -1,0 +1,58 @@
+/* Reset and accessibility basics. Logical properties only, so that RTL and LTR share one sheet. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-block-start: 6rem; }
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.65 var(--font-body);
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.3; margin: 0 0 var(--space-3); text-wrap: balance; }
+h1 { font-size: var(--step-3); font-weight: 650; }
+h2 { font-size: var(--step-2); font-weight: 600; }
+h3 { font-size: var(--step-1); font-weight: 600; }
+p { margin: 0 0 var(--space-3); }
+img, svg { max-inline-size: 100%; }
+a { color: var(--primary); text-underline-offset: 0.2em; }
+a:hover { color: var(--primary-hover); }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  inset-block-start: -10rem;
+  z-index: 100;
+  padding: var(--space-3) var(--space-4);
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius);
+}
+.skip-link:focus { inset-block-start: var(--space-3); color: var(--on-primary); }
+
+/* Set by boot.js until the dictionary has been applied. */
+.i18n-loading body { visibility: hidden; }
+
+.icon { inline-size: 1.25em; block-size: 1.25em; flex: none; vertical-align: -0.2em; }
+[dir="rtl"] .icon-dir { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

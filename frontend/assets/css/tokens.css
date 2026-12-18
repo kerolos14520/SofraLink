@@ -1,0 +1,96 @@
+/* Design tokens. Each colour has a light and a dark value; the theme only switches color-scheme. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#fbf6ec, #1a1512);
+  --surface: light-dark(#fffdf8, #241d19);
+  --surface-2: light-dark(#f4ebdc, #2f2621);
+  --ink: light-dark(#2a1f17, #f4ecdf);
+  --ink-muted: light-dark(#5e4f42, #c4b5a3);
+  --line: light-dark(#ddcfb8, #453a32);          /* decorative borders */
+  --line-strong: light-dark(#87755f, #93826f);   /* input and control borders, 3:1 */
+  --primary: light-dark(#0f5c4a, #62c6a9);       /* Nile green */
+  --primary-hover: light-dark(#0a4637, #80d6bd);
+  --on-primary: light-dark(#ffffff, #08201a);
+  --primary-soft: light-dark(#dfeee7, #16322a);
+  --accent: light-dark(#a3441d, #f0a071);        /* baked bread */
+  --accent-soft: light-dark(#f8e3d5, #3d261b);
+  --danger: light-dark(#a3271f, #f7a298);
+  --danger-soft: light-dark(#fbe6e3, #411f1c);
+  --warn-ink: light-dark(#6b4a00, #f2cd7a);
+  --warn-soft: light-dark(#fbeec6, #3a2d0f);
+  --focus: light-dark(#1d5fc4, #8ab8ff);
+
+  /* The brand panel is Nile green in both themes. */
+  --brand-bg: light-dark(#0f5c4a, #0d3b31);
+  --brand-ink: #fbf6ec;
+  --brand-gold: #f0c46c;
+
+  --font-display: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(1.9rem, 1.4rem + 2.2vw, 2.9rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius: 0.875rem;
+  --radius-lg: 1.5rem;
+  --target: 2.75rem; /* 44px */
+  --shadow: 0 1px 2px rgb(42 31 23 / 8%), 0 12px 32px -16px rgb(42 31 23 / 24%);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@font-face {
+  font-family: "Readex Pro";
+  font-weight: 160 700;
+  font-display: swap;
+  src: url("/assets/fonts/readex-pro-arabic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-weight: 160 700;
+  font-display: swap;
+  src: url("/assets/fonts/readex-pro-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/ibm-plex-sans-arabic-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193;
+}

@@ -1,62 +1,55 @@
-/* Theme (light / dark) and language buttons in the page header.
- * Loaded in <head> so the saved theme is applied before the page is drawn (no flash). */
-(function (global) {
-  'use strict';
+// Language button and theme selector in the header; saved to the account when signed in.
+import { send } from "./api.js";
+import { el, icon } from "./dom.js";
+import { locale, setLocale, t } from "./i18n.js";
 
-  const KEY = 'sofralink.theme';
-  const root = global.document.documentElement;
+const root = document.documentElement;
 
-  function savedTheme() {
+export function mountPreferences(container, { signedIn = false } = {}) {
+  const language = el("button", { type: "button", class: "btn btn-quiet" });
+  const label = el("span");
+  language.append(icon("languages"), label);
+
+  const theme = el("select", { class: "select", id: "theme-select" });
+  for (const value of ["system", "light", "dark"]) theme.append(el("option", { value }));
+  theme.value = root.dataset.theme;
+  const themeLabel = el("label", { class: "visually-hidden", for: "theme-select" });
+  const themeWrap = el("span", { class: "select-wrap" }, icon("monitor"), themeLabel, theme);
+
+  const refresh = () => {
+    // The button names the other language, in that language.
+    const other = locale() === "en" ? "ar" : "en";
+    label.textContent = other === "en" ? "English" : "العربية";
+    label.lang = other;
+    themeLabel.textContent = t("prefs.theme");
+    for (const option of theme.options) option.textContent = t(`prefs.theme.${option.value}`);
+    themeWrap.querySelector("use").setAttribute("href",
+      `/assets/icons/sprite.svg#${{ system: "monitor", light: "sun", dark: "moon" }[theme.value]}`);
+  };
+
+  const save = async (changes) => {
+    if (!signedIn) return;
     try {
-      const saved = global.localStorage.getItem(KEY);
-      if (saved === 'light' || saved === 'dark') return saved;
-    } catch (e) { /* ignore */ }
-    return global.matchMedia && global.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-
-  function setTheme(theme, remember) {
-    root.setAttribute('data-theme', theme);
-    if (remember) {
-      try { global.localStorage.setItem(KEY, theme); } catch (e) { /* ignore */ }
+      await send("PATCH", "/api/me/preferences", changes);
+    } catch (error) {
+      if (error.status === 401) location.assign("/login");
+      // Otherwise the choice still applies in this browser.
     }
+  };
+
+  language.addEventListener("click", async () => {
+    const next = locale() === "en" ? "ar" : "en";
+    await setLocale(next);
+    save({ locale: next });
+  });
+  theme.addEventListener("change", () => {
+    root.dataset.theme = theme.value;
+    try { localStorage.setItem("sofra.theme", theme.value); } catch { /* not remembered */ }
     refresh();
-  }
+    save({ theme: theme.value });
+  });
 
-  let langButton = null;
-  let themeButton = null;
-
-  function refresh() {
-    const i18n = global.SofraI18n;
-    if (langButton) {
-      langButton.textContent = i18n.t('prefs.language');
-      langButton.setAttribute('aria-label', i18n.t('prefs.languageLabel'));
-      langButton.setAttribute('lang', i18n.lang === 'ar' ? 'en' : 'ar');
-    }
-    if (themeButton) {
-      const dark = root.getAttribute('data-theme') === 'dark';
-      themeButton.textContent = dark ? i18n.t('prefs.light') : i18n.t('prefs.dark');
-      themeButton.setAttribute('aria-pressed', dark ? 'true' : 'false');
-    }
-  }
-
-  function build() {
-    const holder = global.document.getElementById('prefs');
-    if (!holder) return;
-    langButton = global.document.createElement('button');
-    langButton.type = 'button';
-    langButton.className = 'pref-btn';
-    langButton.id = 'lang-toggle';
-    langButton.addEventListener('click', () => global.SofraI18n.setLang(global.SofraI18n.lang === 'ar' ? 'en' : 'ar'));
-    themeButton = global.document.createElement('button');
-    themeButton.type = 'button';
-    themeButton.className = 'pref-btn';
-    themeButton.id = 'theme-toggle';
-    themeButton.addEventListener('click', () => setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
-    holder.append(langButton, themeButton);
-    refresh();
-  }
-
-  root.setAttribute('data-theme', savedTheme());
-  global.SofraI18n.onChange(refresh);
-  global.document.addEventListener('DOMContentLoaded', build);
-})(window);
+  document.addEventListener("localechange", refresh);
+  refresh();
+  container.append(language, themeWrap);
+}
