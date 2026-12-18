@@ -10,7 +10,10 @@ await initI18n();
 mountPreferences(document.getElementById("tools"), { signedIn: true });
 
 const user = await me();
-if (!user) location.assign("/login");
+if (!user) {
+  location.assign("/login");
+  await new Promise(() => {}); // the page is leaving: run nothing else
+}
 
 // "+201012345678" -> "+20 10•••••678"
 document.getElementById("phone").textContent =

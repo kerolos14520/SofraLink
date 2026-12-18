@@ -43,7 +43,7 @@ int main() {
     const ConfigResult defaults = loadConfig(none);
     assert(defaults.ok());
     assert(defaults.config.host == "127.0.0.1" && defaults.config.port == 8080);
-    assert(defaults.config.dataDirectory == "data/runtime");
+    assert(defaults.config.migrationsDirectory == "db/migrations");
     assert(defaults.config.appBaseUrl == "http://localhost:8080");
     assert(!defaults.config.databaseUrl);
     assert(defaults.config.smsDriver == SmsDriver::Mock);
@@ -52,11 +52,11 @@ int main() {
     const ConfigResult parsed = load("\xEF\xBB\xBF# comment\r\n\r\nexport APP_PORT = 9000\r\n"
                                      "APP_HOST=\"0.0.0.0\"\r\n"
                                      "DATABASE_URL='postgresql://u:p#w=d@localhost/db'\n"
-                                     "APP_DATA_DIR=\n");
+                                     "APP_MIGRATIONS_DIR=\n");
     assert(parsed.ok());
     assert(parsed.config.port == 9000 && parsed.config.host == "0.0.0.0");
     assert(*parsed.config.databaseUrl == "postgresql://u:p#w=d@localhost/db");
-    assert(parsed.config.dataDirectory == "data/runtime");
+    assert(parsed.config.migrationsDirectory == "db/migrations");
     assert(parsed.config.appBaseUrl == "http://localhost:9000");
 
     // Precedence: command line > environment > .env; an empty variable does not hide the file.

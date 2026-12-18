@@ -97,7 +97,6 @@ ConfigResult loadConfig(const ConfigSources& sources) {
     };
 
     assignIfSet("APP_HOST", config.host);
-    assignIfSet("APP_DATA_DIR", config.dataDirectory);
     assignIfSet("APP_MIGRATIONS_DIR", config.migrationsDirectory);
 
     std::error_code code;
@@ -151,7 +150,6 @@ std::string Config::describe() const {
     std::ostringstream out;
     out << "APP_HOST=" << host << '\n'
         << "APP_PORT=" << port << '\n'
-        << "APP_DATA_DIR=" << dataDirectory << '\n'
         << "APP_FRONTEND_DIR=" << frontendDirectory << '\n'
         << "DATABASE_URL: " << state(databaseUrl.has_value()) << '\n'
         << "SMS_DRIVER=" << (smsDriver == SmsDriver::Twilio ? "twilio" : "mock") << '\n'

@@ -15,8 +15,7 @@ enum class SmsDriver { Mock, Twilio };
 struct Config {
     std::string host = "127.0.0.1";          // APP_HOST
     int port = 8080;                         // APP_PORT
-    std::string dataDirectory = "data/runtime"; // APP_DATA_DIR
-    std::string frontendDirectory;           // APP_FRONTEND_DIR ("" = serve no files)
+    std::string frontendDirectory;           // APP_FRONTEND_DIR ("" = none found)
     std::string appBaseUrl;                  // APP_BASE_URL
     std::string migrationsDirectory = "db/migrations"; // APP_MIGRATIONS_DIR
     std::optional<std::string> databaseUrl;  // DATABASE_URL (secret, required to run)

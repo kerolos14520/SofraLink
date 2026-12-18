@@ -1,5 +1,4 @@
 #include <cstdlib>
-#include <filesystem>
 #include <iostream>
 #include <map>
 #include <string>
@@ -17,22 +16,11 @@
 #include "sofralink/db/MigrationRunner.hpp"
 #include "sofralink/http/AuthRoutes.hpp"
 #include "sofralink/repositories/PgRepositories.hpp"
-#include "sofralink/services/DonationManager.hpp"
-#include "sofralink/services/MatchingEngine.hpp"
-#include "sofralink/services/RequestManager.hpp"
-#include "sofralink/services/Validation.hpp"
-
-#if SOFRALINK_HAS_JSON_STORAGE
-#include "sofralink/storage/JsonStorage.hpp"
-#endif
-#if SOFRALINK_HAS_REPORT_SERVICE
-#include "sofralink/services/ReportService.hpp"
-#endif
 
 namespace {
 
 void printUsage() {
-    std::cout << "Usage: SofraLink [--port N] [--host H] [--data DIR] [--frontend DIR]\n"
+    std::cout << "Usage: SofraLink [--port N] [--host H] [--frontend DIR]\n"
                  "       SofraLink --migrate\n"
                  "       SofraLink --create-admin --phone NUMBER --name NAME\n"
                  "  --migrate       apply database migrations and exit\n"
@@ -40,7 +28,6 @@ void printUsage() {
                  "                  SOFRALINK_ADMIN_PASSWORD\n"
                  "  --port      HTTP port (default 8080)\n"
                  "  --host      bind address (default 127.0.0.1)\n"
-                 "  --data      runtime data directory (default data/runtime)\n"
                  "  --frontend  folder served at / (default: ./frontend if it exists)\n";
 }
 
@@ -101,7 +88,7 @@ int createAdmin(sofralink::AuthService& auth, std::string phone, std::string nam
 int main(int argc, char** argv) {
     // Flags are the highest-priority configuration layer; see Config.hpp.
     const std::map<std::string, std::string> flags = {
-        {"--port", "APP_PORT"}, {"--host", "APP_HOST"}, {"--data", "APP_DATA_DIR"},
+        {"--port", "APP_PORT"}, {"--host", "APP_HOST"},
         {"--frontend", "APP_FRONTEND_DIR"}};
     sofralink::ConfigSources sources;
     bool migrateOnly = false;
@@ -145,7 +132,6 @@ int main(int argc, char** argv) {
     }
     const std::string& host = loaded.config.host;
     const int port = loaded.config.port;
-    const std::string& dataDirectory = loaded.config.dataDirectory;
     const std::string& frontendDirectory = loaded.config.frontendDirectory;
 
     if (!loaded.config.databaseUrl) {
@@ -197,59 +183,13 @@ int main(int argc, char** argv) {
     const sofralink::AuthServices authServices{auth, sessions, otp, users, loaded.config.appBaseUrl,
                                                mockSms ? &inbox : nullptr};
 
-    sofralink::Validation validation;
-    sofralink::DonationManager donations(validation);
-    sofralink::RequestManager requests(validation);
-    sofralink::MatchingEngine matchingEngine;
-
-    sofralink::ApiServer::Dependencies dependencies{donations, requests, matchingEngine, nullptr, nullptr};
-    std::vector<sofralink::MatchResult> loadedMatches;
-
-#if SOFRALINK_HAS_JSON_STORAGE
-    const sofralink::JsonStorage storage{std::filesystem::path(dataDirectory)};
-    {
-        std::vector<sofralink::Donation> savedDonations;
-        std::vector<sofralink::FoodRequest> savedRequests;
-        std::string error;
-        // A failed load leaves the target untouched; refuse to start rather than overwrite data later.
-        if (!storage.loadDonations(savedDonations, error) || !storage.loadRequests(savedRequests, error) ||
-            !storage.loadMatches(loadedMatches, error)) {
-            std::cerr << "Could not load saved data: " << error << "\n";
-            return 1;
-        }
-        donations.replaceAllDonations(savedDonations);
-        requests.replaceAllRequests(savedRequests);
+    sofralink::ApiServer server(&authServices);
+    if (!server.serveFrontend(frontendDirectory)) {
+        std::cerr << "No web pages found at '" << frontendDirectory
+                  << "'. Run from the project folder or set --frontend.\n";
+        return 1;
     }
-    dependencies.persist = [&storage](const std::vector<sofralink::Donation>& d,
-                                      const std::vector<sofralink::FoodRequest>& r,
-                                      const std::vector<sofralink::MatchResult>& m, std::string& error) {
-        return storage.saveDonations(d, error) && storage.saveRequests(r, error) &&
-               storage.saveMatches(m, error);
-    };
-    std::cout << "Persistence: JSON files in " << dataDirectory << "\n";
-#else
-    (void)dataDirectory;
-    std::cout << "Persistence: OFF (JsonStorage not merged yet) - data is kept in memory only.\n";
-#endif
-
-#if SOFRALINK_HAS_REPORT_SERVICE
-    const sofralink::ReportService reportService;
-    dependencies.summarize = [&reportService](const std::vector<sofralink::Donation>& d,
-                                              const std::vector<sofralink::FoodRequest>& r,
-                                              const std::vector<sofralink::MatchResult>& m) {
-        return reportService.generateSummary(d, r, m);
-    };
-#else
-    std::cout << "Reports: OFF (ReportService not merged yet) - /api/reports/summary returns 501.\n";
-#endif
-
-    dependencies.auth = &authServices;
-    sofralink::ApiServer server(std::move(dependencies));
-    server.setMatches(std::move(loadedMatches));
-    if (!frontendDirectory.empty() && server.serveStaticFiles(frontendDirectory)) {
-        std::cout << "Frontend: http://" << host << ":" << port << "/  (from " << frontendDirectory << ")\n";
-    }
-    std::cout << "SofraLink API listening on http://" << host << ":" << port << "/api/health" << std::endl;
+    std::cout << "SofraLink: http://" << host << ":" << port << "/" << std::endl;
     if (!server.listen(host, port)) {
         std::cerr << "Could not start the server on " << host << ":" << port << " (port in use?).\n";
         return 1;

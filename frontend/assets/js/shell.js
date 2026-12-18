@@ -15,6 +15,9 @@ export async function startShell(dictionaries = []) {
   });
 
   const user = await me();
-  if (!user) location.assign("/login");
+  if (!user) {
+    location.assign("/login");
+    return new Promise(() => {}); // the page is leaving: run nothing else
+  }
   return user;
 }

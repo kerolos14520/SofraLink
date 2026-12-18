@@ -105,6 +105,7 @@
   "error.origin": "The request was blocked. Open the site from its own address.",
   "error.suspended": "This account is suspended.",
   "error.bad_json": "The data could not be sent.",
+  "error.not_found": "Not found.",
   "error.too_large": "The request is too large.",
   "error.rate_limited": "Too many attempts. Try again in {minutes} min.",
   "error.sms_unavailable": "SMS is not available right now.",

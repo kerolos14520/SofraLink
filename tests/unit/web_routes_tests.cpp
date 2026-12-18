@@ -11,7 +11,6 @@
 #include "Fakes.hpp"
 #include "sofralink/api/ApiServer.hpp"
 #include "sofralink/http/AuthRoutes.hpp"
-#include "sofralink/services/Validation.hpp"
 
 using namespace sofralink;
 namespace fs = std::filesystem;
@@ -71,12 +70,9 @@ int main() {
     users.rows[0].locale = "en";
     users.rows[0].theme = "dark";
 
-    Validation validation;
-    DonationManager donations(validation);
-    RequestManager requests(validation);
-    const MatchingEngine matching;
-    ApiServer server({donations, requests, matching, nullptr, nullptr, &services});
-    assert(server.serveStaticFiles(site.string()));
+    ApiServer server(&services);
+    assert(!server.serveFrontend((site / "nowhere").string()));
+    assert(server.serveFrontend(site.string()));
     const int port = server.bindToAnyPort("127.0.0.1");
     assert(port > 0);
     std::thread thread([&server] { server.listenAfterBind(); });
@@ -133,6 +129,19 @@ int main() {
         const auto result = get(path, "anonymous");
         assert(result->status != 200);
         assert(result->body.find("outside assets") == std::string::npos);
+    }
+
+    // Every response carries the security headers; nothing is shared across origins.
+    for (const char* path : {"/login", "/assets/js/app.js", "/no-such-page", "/api/health", "/api/nothing"}) {
+        const auto result = get(path, "anonymous");
+        assert(result->get_header_value("Content-Security-Policy").find("script-src 'self'") != std::string::npos);
+        assert(result->get_header_value("X-Content-Type-Options") == "nosniff");
+        assert(!result->has_header("Access-Control-Allow-Origin"));
+    }
+    assert(get("/api/nothing", "anonymous")->body.find("not_found") != std::string::npos);
+    // The prototype's routes are gone.
+    for (const char* path : {"/api/donations", "/api/requests", "/api/matches", "/api/reports/summary"}) {
+        assert(get(path, "admin")->status == 404);
     }
 
     // The saved language and theme are in the HTML before any script runs.

@@ -21,8 +21,6 @@ using web::sendError;
 using web::sendFieldErrors;
 using web::sendRateLimited;
 
-constexpr std::size_t kMaxBodyBytes = 64 * 1024;
-
 json toJson(const User& user, const std::optional<DonorProfile>& profile) {
     const char* role = user.role == Role::Admin ? "ADMIN" : user.role == Role::Charity ? "CHARITY" : "DONOR";
     json result = {{"id", user.id},         {"phone", user.phone},   {"displayName", user.displayName},
@@ -159,13 +157,10 @@ public:
         sendData(res, {{"messages", messages}});
     }
 
-    // Wraps a state-changing handler with the body limit, Origin and CSRF checks.
+    // Wraps a state-changing handler with the Origin and CSRF checks.
     template <typename Handler>
     httplib::Server::Handler guarded(Handler handler) const {
         return [routes = *this, handler](const httplib::Request& req, httplib::Response& res) {
-            if (req.body.size() > kMaxBodyBytes) {
-                return sendError(res, 413, "too_large", "The request is too large.");
-            }
             if (!sameOrigin(req, routes.services_.appBaseUrl)) {
                 return sendError(res, 403, "origin", "Cross-site requests are not allowed.");
             }

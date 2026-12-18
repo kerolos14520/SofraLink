@@ -13,7 +13,6 @@
 #include "sofralink/db/Sql.hpp"
 #include "sofralink/http/AuthRoutes.hpp"
 #include "sofralink/repositories/PgRepositories.hpp"
-#include "sofralink/services/Validation.hpp"
 
 using namespace sofralink;
 using nlohmann::json;
@@ -80,11 +79,7 @@ int main() {
     OtpService otp(codes, users, limiter, &inbox, clock);
     const AuthServices services{auth, sessions, otp, users, "http://localhost:8080", &inbox};
 
-    Validation validation;
-    DonationManager donations(validation);
-    RequestManager requests(validation);
-    const MatchingEngine matching;
-    ApiServer server({donations, requests, matching, nullptr, nullptr, &services});
+    ApiServer server(&services);
     const int port = server.bindToAnyPort("127.0.0.1");
     assert(port > 0);
     std::thread thread([&server] { server.listenAfterBind(); });
@@ -99,12 +94,11 @@ int main() {
     assert(setCookie.find("Secure") == std::string::npos); // http base URL
     assert(!browser.csrf.empty());
 
-    // Security headers; CORS only on the legacy routes.
+    // Security headers; no CORS.
     assert(result->get_header_value("Cache-Control") == "no-store");
     assert(result->get_header_value("X-Content-Type-Options") == "nosniff");
     assert(result->get_header_value("Content-Security-Policy").find("default-src 'self'") == 0);
     assert(!result->has_header("Access-Control-Allow-Origin"));
-    assert(browser.client.Get("/api/health")->get_header_value("Access-Control-Allow-Origin") == "*");
 
     const json account = {{"phone", "010 1234 5678"}, {"password", "correct horse battery"},
                           {"displayName", "Mona"}, {"role", "DONOR"}, {"donorType", "RESTAURANT"},

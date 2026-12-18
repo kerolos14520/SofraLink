@@ -1,16 +1,24 @@
 # Frontend
 
-Plain HTML, CSS and vanilla JavaScript (no framework). All data comes from the C++ HTTP API (`docs/api-contract.md`);
-the browser never reads `data/runtime/*.json`.
+Plain HTML, CSS and ES modules served by the C++ server. No build step, no framework, nothing from a CDN.
+The CSP forbids inline scripts and styles.
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `assets/js/api.js` | The only file that calls the API (`SofraApi`) + small DOM helpers (`SofraUi`) |
-| `assets/js/i18n.js` | English / Arabic texts, right-to-left switch, translation of server messages |
-| `assets/js/prefs.js` | Light / dark mode and language buttons in the header |
-| `assets/js/catalog.js` | Simulated sample organizations, food categories and units used by the forms |
-| `assets/js/{dashboard,donations,requests,matching}.js` | One script per page |
-| `assets/css/styles.css` | Styles (light + dark theme, logical properties so Arabic RTL works) |
+| `pages/*.html` | One file per page; served only through the server's routes, which check the role |
+| `assets/css/` | `tokens.css` (colours, type, spacing), `base.css`, `components.css` |
+| `assets/js/boot.js` | Language, direction and theme before first paint |
+| `assets/js/{api,i18n,form,prefs,shell,dom}.js` | Shared modules |
+| `assets/js/pages/` | One module per page |
+| `assets/i18n/{ar,en}.json` | Every visible string |
+| `assets/fonts/` | Readex Pro and IBM Plex Sans Arabic (OFL) |
+| `assets/icons/sprite.svg` | Icons from Lucide (ISC) |
+| `admin-assets/` | Admin script, styles and strings; served to administrators only |
 
-To add a text: add a key to both languages in `i18n.js` and use `data-i18n="key"` in HTML or `SofraI18n.t("key")` in JS.
-To change the main organizations or food categories: edit `catalog.js` (stored values are the English names).
+Rules:
+
+- Add every string to both languages and use `data-i18n="key"` or `t("key")`. `frontend_tests` checks this.
+- Set text with `textContent` or `el()`, never `innerHTML`.
+- Use CSS logical properties (`inline-start`, not `left`). Controls are at least 44 px.
+- Colour never carries meaning on its own: pair it with an icon and text.
+- A new page keeps the exact tag `<html lang="ar" dir="rtl">`; the server rewrites it with saved preferences.
