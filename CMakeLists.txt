@@ -109,6 +109,7 @@ set(SOFRALINK_UNIT_TESTS
     auth_api_tests
     web_routes_tests
     frontend_tests
+    startup_tests
 )
 foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     add_executable(${test_name} tests/unit/${test_name}.cpp)
@@ -125,3 +126,8 @@ foreach(test_name IN LISTS SOFRALINK_UNIT_TESTS)
     target_compile_definitions(${test_name} PRIVATE
         SOFRALINK_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
+
+# Runs the application itself, so it needs the binary built first.
+add_dependencies(startup_tests SofraLink)
+target_compile_definitions(startup_tests PRIVATE SOFRALINK_BINARY="$<TARGET_FILE:SofraLink>")
+set_tests_properties(startup_tests PROPERTIES TIMEOUT 60)

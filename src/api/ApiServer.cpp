@@ -31,6 +31,19 @@ void addSecurityHeaders(httplib::Server& server) {
     });
 }
 
+// cpp-httplib's default is SO_REUSEPORT, which lets a second copy listen on the same port and
+// splits requests between the two. SO_REUSEADDR still allows an immediate restart.
+void claimPortExclusively(httplib::Server& server) {
+#ifdef _WIN32
+    static_cast<void>(server); // the library default is already exclusive on Windows
+#else
+    server.set_socket_options([](socket_t sock) {
+        const int enabled = 1;
+        setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled));
+    });
+#endif
+}
+
 void addErrorHandlers(httplib::Server& server) {
     server.set_error_handler([](const httplib::Request& req, httplib::Response& res) {
         if (!isApi(req) || !res.body.empty()) return; // pages and filled responses are left alone
@@ -57,6 +70,7 @@ ApiServer::ApiServer(const AuthServices* auth) : impl_(std::make_unique<Impl>())
     impl_->auth = auth;
     httplib::Server& server = impl_->server;
     server.set_payload_max_length(kMaxBodyBytes);
+    claimPortExclusively(server);
     addSecurityHeaders(server);
     addErrorHandlers(server);
     server.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
