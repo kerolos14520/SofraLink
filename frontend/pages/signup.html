@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="signup.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/assets/js/pages/signup.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <noscript><p>سُفرة لينك محتاج JavaScript. SofraLink needs JavaScript.</p></noscript>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <div class="topbar-tools" id="tools"></div>
+  </header>
+  <main id="main" class="auth" tabindex="-1">
+    <aside class="auth-brand">
+      <div class="auth-brand-text">
+        <p class="proverb" data-i18n="brand.proverb"></p>
+        <p data-i18n="brand.text"></p>
+      </div>
+    </aside>
+    <div class="auth-main card">
+      <h1 data-i18n="signup.heading"></h1>
+      <form id="signup-form">
+        <div class="error-summary" role="alert" tabindex="-1" hidden></div>
+        <fieldset>
+          <legend data-i18n="signup.who"></legend>
+          <div class="choices">
+          <label class="choice">
+            <input type="radio" name="role" id="role-donor" value="DONOR">
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#hand-heart"/></svg>
+              <span class="choice-title" data-i18n="role.donor"></span>
+              <span class="choice-note" data-i18n="role.donor.note"></span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="role" id="role-charity" value="CHARITY">
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#building-2"/></svg>
+              <span class="choice-title" data-i18n="role.charity"></span>
+              <span class="choice-note" data-i18n="role.charity.note"></span>
+            </span>
+          </label>
+          </div>
+        </fieldset>
+        <fieldset data-for="DONOR" hidden>
+          <legend data-i18n="donorType.legend"></legend>
+          <div class="choices">
+          <label class="choice">
+            <input type="radio" name="donorType" id="donorType-individual" value="INDIVIDUAL" checked>
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#user"/></svg>
+              <span class="choice-title" data-i18n="donorType.INDIVIDUAL"></span>
+              <span class="choice-note" data-i18n="donorType.INDIVIDUAL.note"></span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="donorType" id="donorType-restaurant" value="RESTAURANT">
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#utensils"/></svg>
+              <span class="choice-title" data-i18n="donorType.RESTAURANT"></span>
+              <span class="choice-note" data-i18n="donorType.RESTAURANT.note"></span>
+            </span>
+          </label>
+          </div>
+        </fieldset>
+        <div id="details" hidden>
+          <div data-for="INDIVIDUAL">
+        <div class="field">
+          <label for="displayName" data-i18n="field.displayName"></label>
+          <input class="input" id="displayName" name="displayName" autocomplete="name" maxlength="60" required>
+        </div>
+          </div>
+          <div data-for="RESTAURANT">
+        <div class="field">
+          <label for="restaurantName" data-i18n="field.restaurantName"></label>
+          <input class="input" id="restaurantName" name="restaurantName" autocomplete="organization" maxlength="60" required>
+        </div>
+          </div>
+          <div data-for="CHARITY">
+        <div class="field">
+          <label for="charityName" data-i18n="field.charityName"></label>
+          <input class="input" id="charityName" name="charityName" autocomplete="organization" maxlength="60" required>
+        </div>
+        <div class="field">
+          <label for="charityWebsite" data-i18n="field.charityWebsite"></label>
+          <input class="input input-ltr" id="charityWebsite" name="charityWebsite" aria-describedby="charityWebsite-hint" type="url" autocomplete="url" maxlength="200" required>
+          <p class="hint" id="charityWebsite-hint" data-i18n="field.charityWebsite.hint"></p>
+        </div>
+          </div>
+        <div class="field">
+          <label for="phone" data-i18n="field.phone"></label>
+          <input class="input input-ltr" id="phone" name="phone" aria-describedby="phone-hint" type="tel" inputmode="tel" autocomplete="tel" required>
+          <p class="hint" id="phone-hint" data-i18n="field.phone.hint"></p>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="field.password"></label>
+          <div class="input-group">
+            <input class="input input-ltr" id="password" name="password" type="password" autocomplete="new-password" required aria-describedby="password-hint">
+            <button type="button" class="btn btn-quiet" id="password-toggle"></button>
+          </div>
+          <p class="hint" id="password-hint" data-i18n="field.password.hint"></p>
+        </div>
+          <div class="field">
+            <label for="governorateId" data-i18n="field.governorate"></label>
+            <select class="input" id="governorateId" name="governorateId" autocomplete="address-level1" required></select>
+          </div>
+        <div class="field">
+          <label for="city" data-i18n="field.city"></label>
+          <input class="input" id="city" name="city" autocomplete="address-level2" maxlength="60" required>
+        </div>
+          <div data-for="RESTAURANT">
+        <div class="field">
+          <label for="address" data-i18n="field.address"></label>
+          <input class="input" id="address" name="address" aria-describedby="address-hint" autocomplete="street-address" maxlength="200" required>
+          <p class="hint" id="address-hint" data-i18n="field.address.hint"></p>
+        </div>
+          </div>
+          <button type="submit" class="btn btn-block btn-large" data-i18n="signup.submit"></button>
+        </div>
+      </form>
+      <p class="links"><a href="/login" data-i18n="signup.haveAccount"></a></p>
+    </div>
+  </main>
+</body>
+</html>

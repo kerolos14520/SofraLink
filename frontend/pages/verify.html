@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="verify.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/assets/js/pages/verify.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <noscript><p>سُفرة لينك محتاج JavaScript. SofraLink needs JavaScript.</p></noscript>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <div class="topbar-tools" id="tools"></div>
+  </header>
+  <main id="main" class="narrow" tabindex="-1">
+    <div class="card">
+      <h1 data-i18n="verify.heading"></h1>
+      <p><span data-i18n="verify.intro"></span> <bdi dir="ltr" id="phone"></bdi></p>
+      <form id="verify-form">
+        <div class="error-summary" role="alert" tabindex="-1" hidden></div>
+        <div class="field">
+          <label for="code" data-i18n="field.code"></label>
+          <input class="input input-ltr code-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="code-hint" required>
+          <p class="hint" id="code-hint" data-i18n="verify.expires"></p>
+        </div>
+        <button type="submit" class="btn btn-block btn-large" data-i18n="verify.submit"></button>
+      </form>
+      <p class="links">
+        <button type="button" class="btn btn-quiet" id="resend"></button>
+      </p>
+      <p class="hint" id="resend-status" role="status"></p>
+      <section class="inbox" id="inbox" aria-labelledby="inbox-title" hidden>
+        <h2 id="inbox-title"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#message-square"/></svg> <span data-i18n="verify.inbox"></span></h2>
+        <p class="hint" data-i18n="verify.inbox.note"></p>
+        <div aria-live="polite"><ul id="messages"></ul></div>
+      </section>
+      <p class="links"><button type="button" class="btn btn-quiet" id="logout"><svg class="icon icon-dir" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#log-out"/></svg> <span data-i18n="verify.otherAccount"></span></button></p>
+    </div>
+  </main>
+</body>
+</html>

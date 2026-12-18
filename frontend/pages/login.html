@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="login.title">SofraLink</title>
+  <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script src="/assets/js/boot.js"></script>
+  <script type="module" src="/assets/js/pages/login.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip"></a>
+  <noscript><p>سُفرة لينك محتاج JavaScript. SofraLink needs JavaScript.</p></noscript>
+  <div class="stripe" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/assets/img/logo.svg" alt=""><span data-i18n="app.name"></span></a>
+    <div class="topbar-tools" id="tools"></div>
+  </header>
+  <main id="main" class="auth" tabindex="-1">
+    <aside class="auth-brand">
+      <div class="auth-brand-text">
+        <p class="proverb" data-i18n="brand.proverb"></p>
+        <p data-i18n="brand.text"></p>
+      </div>
+    </aside>
+    <div class="auth-main card">
+      <h1 data-i18n="login.heading"></h1>
+      <fieldset>
+        <legend data-i18n="login.who"></legend>
+        <div class="choices">
+          <label class="choice">
+            <input type="radio" name="intent" id="intent-donor" value="DONOR" checked>
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#hand-heart"/></svg>
+              <span class="choice-title" data-i18n="role.donor"></span>
+              <span class="choice-note" data-i18n="role.donor.note"></span>
+            </span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="intent" id="intent-charity" value="CHARITY">
+            <span class="choice-body"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/icons/sprite.svg#building-2"/></svg>
+              <span class="choice-title" data-i18n="role.charity"></span>
+              <span class="choice-note" data-i18n="role.charity.note"></span>
+            </span>
+          </label>
+        </div>
+        <p class="hint" id="intent-help" data-i18n="login.help.donor" aria-live="polite"></p>
+      </fieldset>
+      <form id="login-form">
+        <div class="error-summary" role="alert" tabindex="-1" hidden></div>
+        <div class="field">
+          <label for="phone" data-i18n="field.phone"></label>
+          <input class="input input-ltr" id="phone" name="phone" aria-describedby="phone-hint" type="tel" inputmode="tel" autocomplete="tel" required>
+          <p class="hint" id="phone-hint" data-i18n="field.phone.hint"></p>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="field.password"></label>
+          <div class="input-group">
+            <input class="input input-ltr" id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="btn btn-quiet" id="password-toggle"></button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-block btn-large" data-i18n="login.submit"></button>
+      </form>
+      <p class="links"><a href="/signup" data-i18n="login.noAccount"></a></p>
+    </div>
+  </main>
+</body>
+</html>

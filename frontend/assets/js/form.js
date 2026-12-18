@@ -27,8 +27,11 @@ function render(form, { errors, retryAfter, aliases }, focus) {
   clear(form);
   const summary = form.querySelector(".error-summary");
   const list = el("ul");
+  const reported = new Set();
   for (const error of errors) {
     const name = aliases[error.field] ?? error.field;
+    if (name && reported.has(name)) continue; // one message per visible field
+    reported.add(name);
     const text = message(error, retryAfter);
     const control = name ? form.querySelector(`[name="${CSS.escape(name)}"]`) : null;
     if (!control || control.closest("[hidden]")) {
@@ -36,10 +39,12 @@ function render(form, { errors, retryAfter, aliases }, focus) {
       continue;
     }
     const id = `${control.id}-error`;
+    // The summary names each field, so that two "required" lines can be told apart.
+    const label = form.querySelector(`label[for="${control.id}"]`)?.textContent;
     control.setAttribute("aria-invalid", "true");
     control.setAttribute("aria-describedby", `${control.getAttribute("aria-describedby") ?? ""} ${id}`.trim());
     control.closest(".field, fieldset").append(el("p", { class: "field-error", id }, icon("circle-alert"), text));
-    const link = el("a", { href: `#${control.id}` }, text);
+    const link = el("a", { href: `#${control.id}` }, label ? `${label}: ${text}` : text);
     link.addEventListener("click", (event) => {
       event.preventDefault();
       control.focus();
